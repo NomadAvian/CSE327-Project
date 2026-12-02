@@ -1,5 +1,8 @@
-// ─── FileHandler (used by BaseEditor) ─────────────────────────────────────────
-// PDF class diagram: FileHandler
+// this design was Electron Oriented
+// fileHandler could be replaced with data base query logic instead
+
+
+// FileHandler
 //   - vaultPath: String
 //   + loadpath(path: String)
 //   + savepath(String, content: String)
@@ -8,16 +11,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 export class FileHandler {
-  /** @param {string} vaultPath */
   constructor(vaultPath) {
     this.vaultPath = vaultPath;
   }
 
-  /**
-   * Load a note's raw content from disk.
-   * @param {string} filePath
-   * @returns {Promise<string>}
-   */
   async loadpath(filePath) {
     const abs = path.isAbsolute(filePath)
       ? filePath
@@ -25,11 +22,6 @@ export class FileHandler {
     return fs.readFile(abs, 'utf8');
   }
 
-  /**
-   * Save content to disk at the given path.
-   * @param {string} filePath
-   * @param {string} content
-   */
   async savepath(filePath, content) {
     const abs = path.isAbsolute(filePath)
       ? filePath

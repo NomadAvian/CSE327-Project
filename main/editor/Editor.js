@@ -1,92 +1,33 @@
-// ─── Decorator Pattern: Editor ────────────────────────────────────────────────
-// PDF class diagram:
+// Decorator Pattern (editor)
 //   <<interface>> Editor
 //     + open(note: LocalNote)
 //     + edit(content: String)
 //
 //   BaseEditor  (implements Editor)
 //     - strategy: RenderStrategy
-//     - handler:  NoteHandler (FileHandler in diagram)
+//     - handler:  NoteHandler (dont need it for now...)
 //     + open(note), edit(content), preview(): String, raw(): String
 //
 //   EditorDecorator  (wraps Editor)
 //     # wrapped: Editor
 //     + open(note), edit(content)
 //
-//   SyntaxHighlightDecorator  extends EditorDecorator  → adds syntax highlighting
-//   LivePreviewDecorator      extends EditorDecorator  → adds live preview
-//   LinkAutocompleteDecorator extends EditorDecorator  → adds autocomplete suggestions
-//
-// Sequence diagram shows the wrapping order:
-//   new BaseEditor(note)
-//   wrap(syntaxHighlightDecorator)
-//   wrap(livePreviewDecorator)
-//   wrap(linkAutocompleteDecorator)
+//   SyntaxHighlightDecorator, LivePreviewDecorator, LinkAutocompleteDecorator extends EditorDecorator
 
-import { MarkdownRenderer } from '../renderer/RenderStrategy.js';
-import { FileHandler } from './FileHandler.js';
+import { Editor, BaseEditor } from './BaseEditor.js';
+export { Editor, BaseEditor };
 
-// ── <<interface>> Editor ──────────────────────────────────────────────────────
-
-export class Editor {
-  /** @param {Object} note */
-  open(note)         { throw new Error('Not implemented'); }
-  /** @param {string} content */
-  edit(content)      { throw new Error('Not implemented'); }
-}
-
-// ── BaseEditor ────────────────────────────────────────────────────────────────
-
-export class BaseEditor extends Editor {
-  /**
-   * @param {import('../renderer/RenderStrategy.js').RenderStrategy} [strategy]
-   * @param {FileHandler} [handler]
-   */
-  constructor(strategy = new MarkdownRenderer(), handler = null) {
-    super();
-    this.strategy = strategy;
-    this.handler  = handler;
-    this._note    = null;
-    this._content = '';
-  }
-
-  open(note) {
-    this._note    = note;
-    this._content = note.content ?? '';
-    // TODO: this.handler.loadpath(note.filePath).then(c => this._content = c)
-  }
-
-  edit(content) {
-    this._content = content;
-    // TODO: trigger autosave via handler.savepath(note.filePath, content)
-  }
-
-  /** @returns {string} Rendered HTML */
-  preview() {
-    return this.strategy.render(this._content);
-  }
-
-  /** @returns {string} Raw content */
-  raw() {
-    return this._content;
-  }
-}
-
-// ── EditorDecorator ───────────────────────────────────────────────────────────
-
+// EditorDecorator
 export class EditorDecorator extends Editor {
-  /** @param {Editor} wrapped */
   constructor(wrapped) {
     super();
     this.wrapped = wrapped;
   }
-
   open(note)    { this.wrapped.open(note); }
   edit(content) { this.wrapped.edit(content); }
 }
 
-// ── SyntaxHighlightDecorator ──────────────────────────────────────────────────
-
+// SyntaxHighlightDecorator
 export class SyntaxHighlightDecorator extends EditorDecorator {
   open(note) {
     super.open(note);
@@ -105,8 +46,7 @@ export class SyntaxHighlightDecorator extends EditorDecorator {
   }
 }
 
-// ── LivePreviewDecorator ──────────────────────────────────────────────────────
-
+// LivePreviewDecorator
 export class LivePreviewDecorator extends EditorDecorator {
   open(note) {
     super.open(note);
@@ -124,8 +64,7 @@ export class LivePreviewDecorator extends EditorDecorator {
   }
 }
 
-// ── LinkAutocompleteDecorator ─────────────────────────────────────────────────
-
+// LinkAutocompleteDecorator
 export class LinkAutocompleteDecorator extends EditorDecorator {
   open(note) {
     super.open(note);
@@ -144,15 +83,7 @@ export class LinkAutocompleteDecorator extends EditorDecorator {
   }
 }
 
-// ── Factory helper: build the full decorated editor stack ─────────────────────
-// Matches the sequence diagram: BaseEditor → Syntax → LivePreview → LinkAutocomplete
-
-/**
- * @param {Object} note
- * @param {import('../renderer/RenderStrategy.js').RenderStrategy} strategy
- * @param {FileHandler} handler
- * @returns {Editor}
- */
+// helper: build the full decorated editor in one go
 export function createDecoratedEditor(note, strategy, handler) {
   let editor = new BaseEditor(strategy, handler);
   editor.open(note);

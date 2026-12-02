@@ -1,39 +1,54 @@
-// ─── Strategy Pattern: RenderStrategy ────────────────────────────────────────
-// PDF class diagram: <<interface>> RenderStrategy → MarkdownRenderer, PlainTextRenderer, HtmlRenderer
+// Strategy Pattern
+// <<interface>> RenderStrategy -> MarkdownRenderer, PlainTextRenderer, HtmlRenderer
 // BaseEditor holds a strategy: RenderStrategy
 
-// ── <<interface>> RenderStrategy ─────────────────────────────────────────────
+import DOMPurify from 'dompurify';
+import MarkdownIt from 'markdown-it';
 
+const markdown = new MarkdownIt({ html: false, linkify: true, typographer: true });
+const htmlOnly = { USE_PROFILES: { html: true } };
+
+// <<interface>> RenderStrategy
 export class RenderStrategy {
-  /** @param {string} content @returns {string} */
   render(content) {
     throw new Error('render() must be implemented');
   }
 }
 
-// ── MarkdownRenderer ──────────────────────────────────────────────────────────
-
+// MarkdownRenderer
 export class MarkdownRenderer extends RenderStrategy {
   render(content) {
-    // TODO: const md = new MarkdownIt(); return md.render(content);
-    return `<markdown-rendered>${content}</markdown-rendered>`;
+    return DOMPurify.sanitize(markdown.render(content), htmlOnly);
   }
 }
 
-// ── PlainTextRenderer ─────────────────────────────────────────────────────────
-
+// PlainTextRenderer
 export class PlainTextRenderer extends RenderStrategy {
   render(content) {
-    // Wrap in <pre> so whitespace is preserved
-    return `<pre>${content}</pre>`;
+    return DOMPurify.sanitize(content, htmlOnly);
   }
 }
 
-// ── HtmlRenderer ──────────────────────────────────────────────────────────────
-
+// HtmlRenderer
 export class HtmlRenderer extends RenderStrategy {
   render(content) {
-    // Raw HTML passthrough (trust level handled upstream)
-    return content;
+    return DOMPurify.sanitize(content, htmlOnly);
   }
+}
+
+const renderers = Object.freeze({
+  markdown: new MarkdownRenderer(),
+  plaintext: new PlainTextRenderer(),
+  html: new HtmlRenderer(),
+});
+
+// dispatcher for callers
+export function renderNote(content, format) {
+  const renderer = renderers[format];
+
+  if (!renderer) {
+    throw new Error(`Unsupported note format: ${format}`);
+  }
+
+  return renderer.render(content);
 }

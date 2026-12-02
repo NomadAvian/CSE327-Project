@@ -1,9 +1,8 @@
 import { useState, useCallback, useMemo } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { markdown } from "@codemirror/lang-markdown";
-import MarkdownIt from "markdown-it";
-
-const md = new MarkdownIt({ html: false, linkify: true, typographer: true });
+import { BaseEditor } from "../../../main/editor/BaseEditor.js";
+import { MarkdownRenderer } from "../../../main/renderer/RenderStrategy.js";
 
 const MODES = [
   { id: "editor", label: "Editor" },
@@ -15,16 +14,23 @@ export default function CodeEditor() {
   const [code, setCode] = useState("# New Note");
   const [mode, setMode] = useState("split");
 
+  // context (BaseEditor) holds the RenderStrategy
+  // swap the renderer here to change behavior without touching this component
+  const editor = useMemo(() => new BaseEditor(new MarkdownRenderer()), []);
+
   const handleChange = useCallback((value) => setCode(value), []);
 
-  const renderedMarkdown = useMemo(() => md.render(code), [code]);
+  const renderedMarkdown = useMemo(() => {
+    editor.edit(code);
+    return editor.preview();
+  }, [editor, code]);
 
   const showEditor = mode === "editor" || mode === "split";
   const showPreview = mode === "preview" || mode === "split";
 
   return (
     <div className="editor-container">
-      <div className="toolbar" role="group" aria-label="View mode">
+      <div className="editor-toolbar" role="group" aria-label="View mode">
         {MODES.map(({ id, label }) => (
           <button
             key={id}

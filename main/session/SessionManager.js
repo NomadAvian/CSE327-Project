@@ -1,14 +1,13 @@
-// ─── Singleton Pattern: SessionManager ───────────────────────────────────────
-// PDF class diagram: <<Singleton>> SessionManager
+// Singleton Pattern (SessionManager)
 //   - _instance: SessionManager
 //   - currentUser: User
 //   + getInstance(): SessionManager
-//   + get_instance_SessionManager()     (alias shown in diagram)
+//   + get_instance_SessionManager()
 //   + login()
 //   + logout()
 //   + get_current_user(): User
 
-import { Subject } from './Observer.js';
+import { Subject } from '../models/Observer.js';
 
 export class SessionManager extends Subject {
   static _instance = null;
