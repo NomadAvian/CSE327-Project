@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { markdown } from "@codemirror/lang-markdown";
 import { BaseEditor } from "../../../main/editor/BaseEditor.js";
@@ -11,7 +11,7 @@ const MODES = [
 ];
 
 export default function CodeEditor() {
-  const [code, setCode] = useState("# New Note");
+  const [code, setCode] = useState(() => localStorage.getItem("andesite-demo-note") ?? "# Welcome\n\n- This is an example");
   const [mode, setMode] = useState("split");
 
   // context (BaseEditor) holds the RenderStrategy
@@ -19,6 +19,10 @@ export default function CodeEditor() {
   const editor = useMemo(() => new BaseEditor(new MarkdownRenderer()), []);
 
   const handleChange = useCallback((value) => setCode(value), []);
+
+  useEffect(() => {
+    localStorage.setItem("andesite-demo-note", code);
+  }, [code]);
 
   const renderedMarkdown = useMemo(() => {
     editor.edit(code);

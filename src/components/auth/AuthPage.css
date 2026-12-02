@@ -1,0 +1,134 @@
+.auth-page {
+  display: grid;
+  min-height: 100%;
+  place-items: center;
+  padding: 24px;
+  color: #e6e6e6;
+  background: #111;
+}
+
+.auth-card {
+  width: min(100%, 760px);
+  min-height: min(640px, calc(100vh - 48px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  border: 1px solid #aaa;
+  border-radius: 32px;
+}
+
+.auth-brand {
+  margin-bottom: 48px;
+  font-size: 2rem;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+.auth-card h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 550;
+}
+
+.auth-caption {
+  margin: 10px 0 28px;
+  color: #aaa;
+  text-align: center;
+}
+
+.auth-form {
+  width: min(100%, 310px);
+  display: grid;
+  gap: 14px;
+}
+
+.auth-form label {
+  display: grid;
+  gap: 7px;
+  color: #ccc;
+  font-size: 0.9rem;
+}
+
+.auth-form input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 13px;
+  border: 1px solid #888;
+  border-radius: 10px;
+  outline: none;
+  color: #f5f5f5;
+  background: #171717;
+  font: inherit;
+}
+
+.auth-form input:focus-visible,
+.auth-form button:focus-visible,
+.auth-switch a:focus-visible,
+.auth-brand:focus-visible {
+  outline: 2px solid #e6e6e6;
+  outline-offset: 3px;
+}
+
+.auth-form button {
+  min-height: 46px;
+  margin-top: 3px;
+  border: 1px solid #bbb;
+  border-radius: 10px;
+  color: #111;
+  background: #e6e6e6;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-form button:hover {
+  background: #fff;
+}
+
+.auth-status {
+  min-height: 1.25em;
+  margin: 14px 0 0;
+  color: #ddd;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.auth-switch {
+  margin: 4px 0 0;
+  color: #aaa;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.auth-switch a {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .auth-card {
+    min-height: calc(100vh - 48px);
+    border-radius: 24px;
+  }
+}
+.auth-demo {
+  margin-top: 48px;
+  padding: 8px 18px;
+  border: 1px solid #888;
+  border-radius: 8px;
+  color: #ddd;
+  font-size: 0.9rem;
+}
+
+.auth-demo:hover {
+  border-color: #ddd;
+  background: #1b1b1b;
+}
+
+.auth-demo:focus-visible {
+  outline: 2px solid #e6e6e6;
+  outline-offset: 3px;
+}

@@ -55,38 +55,56 @@ a {
 
 .app-shell {
   display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
+  grid-template-columns: 230px minmax(0, 1fr);
   width: 100%;
   height: 100%;
   overflow: hidden;
 }
 
-
-/* ========================================
-   Sidebar
-======================================== */
-
 .sidebar {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  padding: 30px 22px;
-  border-right: 1px solid var(--border);
-  background: var(--surface);
+  padding: 24px 16px;
+  border-right: 1px solid var(--ed-border);
+  color: var(--ed-text);
+  background: var(--ed-chrome);
   overflow-y: auto;
 }
 
 .brand {
-  font-size: 1.25rem;
+  color: var(--ed-text-strong);
+  font-size: 1.2rem;
   font-weight: 700;
 }
 
 .sidebar-caption {
-  color: var(--text-muted);
-  font-size: 0.875rem;
+  margin: 6px 0 0;
+  color: var(--ed-text-muted);
+  font-size: 0.85rem;
 }
 
-/* ========================================
-   Workspace
-======================================== */
+.sidebar-notes {
+  margin-top: 32px;
+}
+
+.sidebar-section-title {
+  margin: 0 0 8px;
+  color: var(--ed-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.note-list-item {
+  margin: 0;
+  padding: 9px 10px;
+  border-radius: 6px;
+  color: var(--ed-text-strong);
+  background: var(--ed-raised);
+  font-size: 0.9rem;
+}
 
 .workspace {
   display: grid;
@@ -97,7 +115,6 @@ a {
   height: 100%;
   overflow: hidden;
 }
-
 
 /* ========================================
    Editor
@@ -138,7 +155,7 @@ a {
 
 .editor-toolbar button.active {
   background: var(--ed-border);
-  color: var(--surface);
+  color: var(--ed-text-strong);
 }
 
 .editor-layout {
@@ -309,8 +326,38 @@ a {
   }
 
   .sidebar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0 12px;
+    padding: 14px 16px;
     border-right: 0;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--ed-border);
+  }
+
+  .brand,
+  .sidebar-caption {
+    grid-row: 1;
+  }
+
+  .sidebar-caption {
+    margin: 0;
+  }
+
+  .sidebar-notes {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .sidebar-section-title {
+    margin: 0;
+  }
+
+  .note-list-item {
+    padding: 6px 10px;
   }
 
   .editor-layout {
