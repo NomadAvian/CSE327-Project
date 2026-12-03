@@ -374,3 +374,154 @@ a {
     padding: 24px;
   }
 }
+
+/* ========================================
+   Sidebar Notes List
+======================================== */
+
+.sidebar-notes__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar-notes__list .note-list-item {
+  display: block;
+  width: 100%;
+  border: none;
+  padding: 9px 10px;
+  border-radius: 6px;
+  background: var(--ed-raised);
+  color: var(--ed-text-strong);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar-notes__list .note-list-item:hover,
+.sidebar-notes__list .note-list-item:focus-visible {
+  background: var(--ed-hover);
+}
+
+.sidebar-notes__empty {
+  margin: 0;
+  color: var(--ed-text-muted);
+  font-size: 0.875rem;
+}
+
+/* ========================================
+   Editor Toolbar Actions
+======================================== */
+
+.editor-toolbar button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ========================================
+   Sidebar Notes Header + Actions
+======================================== */
+
+.sidebar-notes__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.sidebar-notes__header .sidebar-section-title {
+  margin: 0;
+}
+
+.sidebar-notes__actions {
+  display: flex;
+  gap: 6px;
+}
+
+.sidebar-action {
+  padding: 4px 10px;
+  border: 1px solid var(--ed-border);
+  border-radius: 6px;
+  background: var(--ed-raised);
+  color: var(--ed-text-strong);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.sidebar-action:hover,
+.sidebar-action:focus-visible {
+  background: var(--ed-hover);
+}
+
+.sidebar-action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.sidebar-notes__error {
+  margin: 0 0 10px;
+  color: var(--ed-red);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 640px) {
+  .sidebar-notes {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .sidebar-notes__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+/* ========================================
+   Sidebar Note Name Field
+======================================== */
+
+.sidebar-notes__name {
+  margin: 0 0 10px;
+}
+
+.sidebar-title-input {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--ed-border);
+  border-radius: 6px;
+  background: var(--ed-bg);
+  color: var(--ed-text-strong);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.sidebar-title-input::placeholder {
+  color: var(--ed-text-muted);
+}
+
+.sidebar-title-input:focus {
+  outline: 2px solid var(--ed-accent);
+  outline-offset: 1px;
+}
+
+.sidebar-title-input:disabled {
+  opacity: 0.6;
+}
+
+.sidebar-title-input[aria-invalid="true"] {
+  border-color: var(--ed-red);
+}
+
+.sidebar-notes__name-error {
+  margin: 0 0 10px;
+  color: var(--ed-red);
+  font-size: 0.8rem;
+}

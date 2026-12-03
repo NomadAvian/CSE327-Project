@@ -1,3 +1,5 @@
+import { NoteService } from '../services/note-service.js';
+
 // ─── Abstract Note classes (from PDF class diagram) ───────────────────────────
 // <<Abstract>> Note → LocalNote, RemoteNote
 // Blog holds a list of RemoteNote entries.
@@ -49,7 +51,9 @@ export class LocalNote extends Note {
 
   edit(content) {
     this.content    = content;
-    // TODO: persist via FileHandler
+    if (this.id != null) {
+      NoteService.updateNote(this.id, { content });
+    }
   }
 }
 

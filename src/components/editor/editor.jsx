@@ -10,7 +10,7 @@ const MODES = [
   { id: "preview", label: "Preview" },
 ];
 
-export default function CodeEditor() {
+export default function CodeEditor({ note, noteTitles = [], onContentChange }) {
   const [code, setCode] = useState(() => localStorage.getItem("andesite-demo-note") ?? "# Welcome\n\n- This is an example");
   const [mode, setMode] = useState("split");
 
@@ -18,19 +18,23 @@ export default function CodeEditor() {
   // swap the renderer here to change behavior without touching this component
   const editor = useMemo(() => new BaseEditor(new MarkdownRenderer()), []);
 
-  const handleChange = useCallback((value) => setCode(value), []);
+  const content = note?.content ?? " ";
 
-  useEffect(() => {
-    localStorage.setItem("andesite-demo-note", code);
-  }, [code]);
+  const extensions = useMemo(() => [markdown()], []);
 
   const renderedMarkdown = useMemo(() => {
-    editor.edit(code);
+    editor.edit(content);
     return editor.preview();
-  }, [editor, code]);
+  }, [editor, content]);
 
   const showEditor = mode === "editor" || mode === "split";
   const showPreview = mode === "preview" || mode === "split";
+
+  const handleChange = useCallback((value) => {
+    if (typeof onContentChange === "function") {
+      onContentChange(value);
+    }
+  }, [onContentChange]);
 
   return (
     <div className="editor-container">
@@ -53,11 +57,11 @@ export default function CodeEditor() {
           <div className="editor-pane">
             <CodeMirror
               className="editor-cm"
-              value={code}
+              value={content}
               height="100%"
               width="100%"
               theme="dark"
-              extensions={[markdown()]}
+              extensions={extensions}
               onChange={handleChange}
             />
           </div>
