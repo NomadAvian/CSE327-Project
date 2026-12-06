@@ -8,28 +8,66 @@ CREATE TABLE users (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE vaults (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  owner_id BIGINT UNSIGNED NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY vaults_owner_name (owner_id, name),
+  CONSTRAINT vaults_owner_fk FOREIGN KEY (owner_id) REFERENCES users(id)
+);
 
+CREATE TABLE folders (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  vault_id BIGINT UNSIGNED NOT NULL,
+  parent_folder_id BIGINT UNSIGNED NULL,
+  parent_folder_kind ENUM('root', 'normal') NULL,
+  name VARCHAR(255) NOT NULL,
+  kind ENUM('root', 'normal', 'trash') NOT NULL DEFAULT 'normal',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY folders_vault_name (vault_id, name),
+  UNIQUE KEY folders_vault_id (vault_id, id),
+  UNIQUE KEY folders_vault_id_kind (vault_id, id, kind),
+  INDEX folders_vault_kind (vault_id, kind),
+  CONSTRAINT folders_kind_name_check CHECK (
+    (kind = 'root' AND name = 'Root' AND parent_folder_id IS NULL AND parent_folder_kind IS NULL) OR
+    (kind = 'trash' AND name = 'Trash' AND parent_folder_id IS NULL AND parent_folder_kind IS NULL) OR
+    (kind = 'normal' AND name NOT IN ('Root', 'Trash') AND parent_folder_id IS NOT NULL AND parent_folder_kind IS NOT NULL)
+  ),
+  CONSTRAINT folders_parent_fk FOREIGN KEY (vault_id, parent_folder_id, parent_folder_kind)
+    REFERENCES folders(vault_id, id, kind),
+  CONSTRAINT folders_vault_fk FOREIGN KEY (vault_id) REFERENCES vaults(id)
+);
 
 CREATE TABLE notes (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  owner_id BIGINT UNSIGNED NOT NULL,
+  vault_id BIGINT UNSIGNED NOT NULL,
+  folder_id BIGINT UNSIGNED NOT NULL,
   title VARCHAR(255) NOT NULL DEFAULT 'Untitled',
   content MEDIUMTEXT NOT NULL,
   format ENUM('markdown', 'plaintext', 'html') NOT NULL DEFAULT 'markdown',
   tags JSON NOT NULL DEFAULT (JSON_ARRAY()),
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  deleted_at TIMESTAMP NULL,
-  INDEX notes_owner_deleted (owner_id, deleted_at),
-  CONSTRAINT notes_owner_fk FOREIGN KEY (owner_id) REFERENCES users(id)
+  UNIQUE KEY notes_vault_id (vault_id, id),
+  INDEX notes_vault_folder_updated (vault_id, folder_id, updated_at),
+  CONSTRAINT notes_folder_fk FOREIGN KEY (vault_id, folder_id)
+    REFERENCES folders(vault_id, id)
 );
 
 CREATE TABLE note_links (
+  vault_id BIGINT UNSIGNED NOT NULL,
   source_note_id BIGINT UNSIGNED NOT NULL,
   target_note_id BIGINT UNSIGNED NOT NULL,
   PRIMARY KEY (source_note_id, target_note_id),
-  CONSTRAINT note_links_source_fk FOREIGN KEY (source_note_id) REFERENCES notes(id) ON DELETE CASCADE,
-  CONSTRAINT note_links_target_fk FOREIGN KEY (target_note_id) REFERENCES notes(id) ON DELETE CASCADE
+  INDEX note_links_vault_source (vault_id, source_note_id),
+  INDEX note_links_vault_target (vault_id, target_note_id),
+  CONSTRAINT note_links_source_fk FOREIGN KEY (vault_id, source_note_id)
+    REFERENCES notes(vault_id, id) ON DELETE CASCADE,
+  CONSTRAINT note_links_target_fk FOREIGN KEY (vault_id, target_note_id)
+    REFERENCES notes(vault_id, id) ON DELETE CASCADE
 );
 
 CREATE TABLE blog_profiles (
