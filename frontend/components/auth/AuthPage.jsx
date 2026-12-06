@@ -1,13 +1,30 @@
 import { useState } from "react";
+import { logIn, signUp } from "../../api.js";
 import "./AuthPage.css";
 
 export default function AuthPage({ mode }) {
   const isSignup = mode === "signup";
   const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
-    setMessage("Authentication is not connected yet.");
+    setBusy(true);
+    setMessage("");
+    const values = new FormData(event.currentTarget);
+    try {
+      const credentials = {
+        email: values.get("email"),
+        password: values.get("password"),
+        ...(isSignup ? { username: values.get("username") } : {}),
+      };
+      if (isSignup) await signUp(credentials);
+      else await logIn(credentials);
+      window.location.assign("/demo");
+    } catch (error) {
+      setMessage(error.message);
+      setBusy(false);
+    }
   }
 
   return (
@@ -20,7 +37,7 @@ export default function AuthPage({ mode }) {
           {isSignup && (
             <label>
               Name
-              <input name="username" autoComplete="username" required />
+              <input name="username" autoComplete="username" maxLength={80} required />
             </label>
           )}
           <label>
@@ -29,9 +46,9 @@ export default function AuthPage({ mode }) {
           </label>
           <label>
             Password
-            <input name="password" type="password" autoComplete={isSignup ? "new-password" : "current-password"} required />
+          <input name="password" type="password" autoComplete={isSignup ? "new-password" : "current-password"} minLength={isSignup ? 8 : undefined} required />
           </label>
-          <button type="submit">{isSignup ? "Sign up" : "Log in"}</button>
+          <button type="submit" disabled={busy}>{busy ? "Please wait…" : isSignup ? "Sign up" : "Log in"}</button>
         </form>
 
         <p className="auth-status" role="status">{message}</p>

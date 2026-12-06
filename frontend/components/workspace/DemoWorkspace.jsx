@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import CodeEditor from "../editor/editor.jsx";
+import { getCurrentUser, logOut } from "../../api.js";
 import "./Workspace.css";
 import globeIcon from "../../assets/icons/globe.svg";
 import profileIcon from "../../assets/icons/profile.svg";
@@ -10,7 +11,6 @@ import plusIcon from "../../assets/icons/plus.svg";
 import chevronIcon from "../../assets/icons/chevron.svg";
 
 const STORAGE_KEY = "andesite-demo-workspace";
-const LEGACY_NOTE_KEY = "andesite-demo-note";
 const DEFAULT_CONTENT = "# Welcome\n\n- This is an example";
 const MIN_SIDEBAR_WIDTH = 180;
 const MAX_SIDEBAR_WIDTH = 480;
@@ -19,9 +19,9 @@ function clampSidebarWidth(width) {
   return Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, width));
 }
 
-function loadWorkspace() {
+function loadWorkspace(key = STORAGE_KEY) {
   try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+    const stored = JSON.parse(localStorage.getItem(key) ?? "null");
     if (stored && Array.isArray(stored.folders) && Array.isArray(stored.notes)) {
       const folders = stored.folders.filter(
         (folder) => folder && typeof folder.id === "string" && typeof folder.name === "string",
@@ -49,17 +49,11 @@ function loadWorkspace() {
     // Fall back to the previous single-note demo data.
   }
 
-  let legacyContent = null;
-  try {
-    legacyContent = localStorage.getItem(LEGACY_NOTE_KEY);
-  } catch {
-    // Storage can be unavailable in restricted browser contexts.
-  }
 
   const welcome = {
     id: "welcome",
     title: "Welcome",
-    content: legacyContent ?? DEFAULT_CONTENT,
+    content: DEFAULT_CONTENT,
     folderId: null,
   };
   return {
@@ -95,27 +89,55 @@ function Icon({ name }) {
 
 export default function DemoWorkspace() {
   const [workspace, setWorkspace] = useState(loadWorkspace);
+  const [storageKey, setStorageKey] = useState(null);
   const [sidebarWidth, setSidebarWidth] = useState(230);
   const [collapsedFolderIds, setCollapsedFolderIds] = useState([]);
   const [contextMenu, setContextMenu] = useState(null);
   const [vaultMenuOpen, setVaultMenuOpen] = useState(false);
   const [storageError, setStorageError] = useState("");
   const resizeStart = useRef(null);
+  const [authChecking, setAuthChecking] = useState(true);
 
   useEffect(() => {
+    let active = true;
+    getCurrentUser()
+      .then(({ user }) => {
+        if (!active) return;
+        const key = `${STORAGE_KEY}:${user.id}`;
+        setWorkspace(loadWorkspace(key));
+        setStorageKey(key);
+        setAuthChecking(false);
+      })
+      .catch((error) => {
+        if (error.status === 401) {
+          window.location.replace("/login");
+          return;
+        }
+        setStorageError(error.message);
+        if (active) {
+          setWorkspace({ folders: [], notes: [], openNoteIds: [], activeNoteId: null });
+          setAuthChecking(false);
+        }
+      });
+    return () => { active = false; };
+  }, []);
+
+
+  useEffect(() => {
+    if (!storageKey) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(workspace));
-      setStorageError("");
+      localStorage.setItem(storageKey, JSON.stringify(workspace));
     } catch {
       setStorageError("Changes could not be saved in this browser.");
     }
-  }, [workspace]);
+  }, [workspace, storageKey]);
 
-  const activeNote = workspace.notes.find((note) => note.id === workspace.activeNoteId);
+  const shownNotes = authChecking ? [] : workspace.notes;
+  const activeNote = shownNotes.find((note) => note.id === workspace.activeNoteId);
   const openNotes = workspace.openNoteIds
-    .map((id) => workspace.notes.find((note) => note.id === id))
+    .map((id) => shownNotes.find((note) => note.id === id))
     .filter(Boolean);
-  const rootNotes = workspace.notes.filter((note) => note.folderId === null);
+  const rootNotes = shownNotes.filter((note) => note.folderId === null);
 
   function startResize(event) {
     event.preventDefault();
@@ -219,7 +241,6 @@ export default function DemoWorkspace() {
     if (!window.confirm(`Delete note “${note.title}”?`)) return;
     setWorkspace((current) => removeNotes(current, new Set([note.id])));
   }
-
   function deleteFolder(folder) {
     const childIds = new Set(workspace.notes
       .filter((note) => note.folderId === folder.id)
@@ -237,6 +258,15 @@ export default function DemoWorkspace() {
       ...current,
       notes: current.notes.map((note) => note.id === noteId ? { ...note, content } : note),
     }));
+  }
+
+  async function signOut() {
+    try {
+      await logOut();
+      window.location.replace('/login');
+    } catch (error) {
+      setStorageError(error.message);
+    }
   }
 
   function toggleFolder(folderId) {
@@ -348,7 +378,7 @@ export default function DemoWorkspace() {
                     <Icon name="folder" />
                     <button type="button" className="tree-label" onClick={() => toggleFolder(folder.id)} onContextMenu={(event) => openContextMenu(event, { kind: "folder", id: folder.id })}>{folder.name}</button>
                   </div>
-                  {!collapsed && workspace.notes.filter((note) => note.folderId === folder.id).map((note) => (
+                  {!collapsed && shownNotes.filter((note) => note.folderId === folder.id).map((note) => (
                     <button
                       className={`tree-row note-row nested-note${workspace.activeNoteId === note.id ? " is-active" : ""}`}
                       type="button"
@@ -368,9 +398,10 @@ export default function DemoWorkspace() {
         </div>
 
         <div className="sidebar-footer">
-          <button type="button" className="workspace-icon-button" aria-label="Profile" title="Profile"><Icon name="profile" /></button>
+          <button type="button" className="workspace-icon-button" aria-label="Sign out" title="Sign out" onClick={signOut}><Icon name="profile" /></button>
           <button type="button" className="workspace-icon-button" aria-label="Settings" title="Settings"><Icon name="settings" /></button>
         </div>
+        {authChecking && <p className="workspace-notice" role="status">Checking session…</p>}
         {storageError && <p className="workspace-notice" role="status">{storageError}</p>}
       </aside>
 
@@ -401,7 +432,6 @@ export default function DemoWorkspace() {
                 <button type="button" className="workspace-tab-close" aria-label={`Close ${note.title}`} title={`Close ${note.title}`} onClick={() => closeTab(note.id)}>×</button>
               </div>
             ))}
-            <button type="button" className="workspace-tab-new" aria-label="New note" title="New note" onClick={() => createNote()}><Icon name="plus" /></button>
           </div>
           {activeNote ? (
             <CodeEditor

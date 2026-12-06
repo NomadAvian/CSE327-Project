@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 // all ports come from .env
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const apiPort = Number(env.PORT ?? 3000);
+  const apiPort = Number(env.PORT ?? 3001);
   const webPort = Number(env.FRONTEND_PORT ?? 5173);
 
   return {

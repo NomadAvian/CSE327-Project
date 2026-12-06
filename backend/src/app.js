@@ -1,14 +1,15 @@
 // express setup and api mount points
 import express from 'express';
-import {getPool} from './config/db.js';
-import { notesRouter } from './routes/notes.js'
+import { getPool } from './config/db.js';
+import { authRouter } from './routes/auth.js';
+import { notesRouter } from './routes/notes.js';
 
 export function createApp(){
     const app = express();
     const pool = getPool();
 
     app.disable('x-powered-by');
-    app.use(express.json());
+    app.use(express.json({ limit: '1mb' }));
 
     app.get('/api/health', async (_req, res) => {
       try {
@@ -19,6 +20,7 @@ export function createApp(){
       }
     });
 
+    app.use('/api/auth', authRouter);
     app.use('/api/notes', notesRouter);
 
     // no route 404
@@ -28,7 +30,7 @@ export function createApp(){
 
     app.use((err, _req, res, _next) => {
         console.error(err);
-        res.status(500).json({ error: 'internal error' });
+        res.status(err.status ?? 500).json({ error: err.status ? err.message : 'internal error' });
     });
 
     return app;

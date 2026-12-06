@@ -35,7 +35,7 @@ export class BasicUser extends User {
    * @param {string} item - local note or blog post to save/open
    */
   save(item) {
-    // TODO: delegate to NoteService or PostService
+    // TODO: persist the item through the API
   }
 }
 
