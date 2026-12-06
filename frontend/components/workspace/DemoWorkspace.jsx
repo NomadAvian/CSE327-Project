@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import CodeEditor from "../editor/editor.jsx";
-import { getCurrentUser, logOut } from "../../api.js";
+import {
+  createNote as createNoteRecord,
+  deleteNote as deleteNoteRecord,
+  getCurrentUser,
+  listNotes,
+  logOut,
+  updateNote as updateNoteRecord,
+} from "../../api.js";
 import "./Workspace.css";
 import globeIcon from "../../assets/icons/globe.svg";
 import profileIcon from "../../assets/icons/profile.svg";
@@ -11,7 +18,6 @@ import plusIcon from "../../assets/icons/plus.svg";
 import chevronIcon from "../../assets/icons/chevron.svg";
 
 const STORAGE_KEY = "andesite-demo-workspace";
-const DEFAULT_CONTENT = "# Welcome\n\n- This is an example";
 const MIN_SIDEBAR_WIDTH = 180;
 const MAX_SIDEBAR_WIDTH = 480;
 
@@ -28,14 +34,13 @@ function loadWorkspace(key = STORAGE_KEY) {
       );
       const folderIds = new Set(folders.map((folder) => folder.id));
       const notes = stored.notes
-        .filter((note) => note && typeof note.id === "string" && typeof note.title === "string" && typeof note.content === "string")
+        .filter((note) => note && typeof note.id === "string")
         .filter((note) => note.folderId == null || folderIds.has(note.folderId))
         .map((note) => ({ ...note, folderId: note.folderId ?? null }));
       const noteIds = new Set(notes.map((note) => note.id));
       const openNoteIds = Array.isArray(stored.openNoteIds)
         ? [...new Set(stored.openNoteIds.filter((id) => noteIds.has(id)))]
         : notes.slice(0, 1).map((note) => note.id);
-
       return {
         folders,
         notes,
@@ -46,22 +51,17 @@ function loadWorkspace(key = STORAGE_KEY) {
       };
     }
   } catch {
-    // Fall back to the previous single-note demo data.
+    // Ignore invalid browser state and start with an empty workspace.
   }
+  return { folders: [], notes: [], openNoteIds: [], activeNoteId: null };
+}
 
-
-  const welcome = {
-    id: "welcome",
-    title: "Welcome",
-    content: DEFAULT_CONTENT,
-    folderId: null,
-  };
-  return {
-    folders: [],
-    notes: [welcome],
-    openNoteIds: [welcome.id],
-    activeNoteId: welcome.id,
-  };
+function hasSavedWorkspace(key) {
+  try {
+    return localStorage.getItem(key) !== null;
+  } catch {
+    return false;
+  }
 }
 
 function removeNotes(workspace, removedIds) {
@@ -96,16 +96,54 @@ export default function DemoWorkspace() {
   const [vaultMenuOpen, setVaultMenuOpen] = useState(false);
   const [storageError, setStorageError] = useState("");
   const resizeStart = useRef(null);
+  const saveTimers = useRef(new Map());
   const [authChecking, setAuthChecking] = useState(true);
 
   useEffect(() => {
     let active = true;
     getCurrentUser()
-      .then(({ user }) => {
+      .then(async ({ user }) => {
         if (!active) return;
         const key = `${STORAGE_KEY}:${user.id}`;
-        setWorkspace(loadWorkspace(key));
+        const importingLegacy = !hasSavedWorkspace(key) && hasSavedWorkspace(STORAGE_KEY);
+        const saved = loadWorkspace(importingLegacy ? STORAGE_KEY : key);
+        const rows = await listNotes();
+        if (!active) return;
+        const databaseIds = new Set(rows.map((note) => String(note.id)));
+        for (const localNote of saved.notes) {
+          if (databaseIds.has(localNote.id) || typeof localNote.title !== "string" || typeof localNote.content !== "string") continue;
+          const created = await createNoteRecord({
+            title: localNote.title,
+            content: localNote.content,
+            format: localNote.format ?? "markdown",
+            tags: Array.isArray(localNote.tags) ? localNote.tags : [],
+          });
+          rows.push(created);
+        }
+        if (!active) return;
+        if (importingLegacy) {
+          try { localStorage.removeItem(STORAGE_KEY); } catch {}
+        }
+        const metadata = new Map(saved.notes.map((note) => [note.id, note]));
+        const notes = rows.map((note) => {
+          const id = String(note.id);
+          return { ...note, id, folderId: metadata.get(id)?.folderId ?? null };
+        });
+        const noteIds = new Set(notes.map((note) => note.id));
+        const openNoteIds = saved.openNoteIds.filter((id) => noteIds.has(id));
+        const activeNoteId = noteIds.has(saved.activeNoteId)
+          ? saved.activeNoteId
+          : openNoteIds[0] ?? notes[0]?.id ?? null;
+        setWorkspace({
+          ...saved,
+          notes,
+          openNoteIds: activeNoteId
+            ? [...new Set([...openNoteIds, activeNoteId])]
+            : [],
+          activeNoteId,
+        });
         setStorageKey(key);
+        setStorageError("");
         setAuthChecking(false);
       })
       .catch((error) => {
@@ -122,11 +160,22 @@ export default function DemoWorkspace() {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => () => {
+    for (const [id, pending] of saveTimers.current) {
+      window.clearTimeout(pending.timer);
+      updateNoteRecord(id, { content: pending.content }).catch(() => {});
+    }
+  }, []);
+
 
   useEffect(() => {
     if (!storageKey) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify(workspace));
+      const metadata = {
+        ...workspace,
+        notes: workspace.notes.map(({ id, folderId }) => ({ id, folderId })),
+      };
+      localStorage.setItem(storageKey, JSON.stringify(metadata));
     } catch {
       setStorageError("Changes could not be saved in this browser.");
     }
@@ -193,21 +242,21 @@ export default function DemoWorkspace() {
     });
   }
 
-  function createNote(folderId = null) {
+  async function createNote(folderId = null) {
     const title = window.prompt("New note name", "Untitled")?.trim();
     if (!title) return;
-    const note = {
-      id: crypto.randomUUID(),
-      title,
-      content: `# ${title}`,
-      folderId,
-    };
-    setWorkspace((current) => ({
-      ...current,
-      notes: [...current.notes, note],
-      openNoteIds: [...current.openNoteIds, note.id],
-      activeNoteId: note.id,
-    }));
+    try {
+      const created = await createNoteRecord({ title, content: `# ${title}` });
+      const note = { ...created, id: String(created.id), folderId };
+      setWorkspace((current) => ({
+        ...current,
+        notes: [...current.notes, note],
+        openNoteIds: [...current.openNoteIds, note.id],
+        activeNoteId: note.id,
+      }));
+    } catch (error) {
+      setStorageError(error.message);
+    }
   }
 
   function createFolder() {
@@ -219,13 +268,18 @@ export default function DemoWorkspace() {
     }));
   }
 
-  function renameNote(note) {
+  async function renameNote(note) {
     const title = window.prompt("Rename note", note.title)?.trim();
     if (!title) return;
-    setWorkspace((current) => ({
-      ...current,
-      notes: current.notes.map((item) => item.id === note.id ? { ...item, title } : item),
-    }));
+    try {
+      await updateNoteRecord(note.id, { title });
+      setWorkspace((current) => ({
+        ...current,
+        notes: current.notes.map((item) => item.id === note.id ? { ...item, title } : item),
+      }));
+    } catch (error) {
+      setStorageError(error.message);
+    }
   }
 
   function renameFolder(folder) {
@@ -237,20 +291,40 @@ export default function DemoWorkspace() {
     }));
   }
 
-  function deleteNote(note) {
-    if (!window.confirm(`Delete note “${note.title}”?`)) return;
-    setWorkspace((current) => removeNotes(current, new Set([note.id])));
+  function cancelNoteSave(noteId) {
+    const pending = saveTimers.current.get(noteId);
+    if (!pending) return;
+    window.clearTimeout(pending.timer);
+    saveTimers.current.delete(noteId);
   }
-  function deleteFolder(folder) {
-    const childIds = new Set(workspace.notes
+
+  async function deleteNote(note) {
+    if (!window.confirm(`Delete note “${note.title}”?`)) return;
+    cancelNoteSave(note.id);
+    try {
+      await deleteNoteRecord(note.id);
+      setWorkspace((current) => removeNotes(current, new Set([note.id])));
+    } catch (error) {
+      setStorageError(error.message);
+    }
+  }
+
+  async function deleteFolder(folder) {
+    const childIds = workspace.notes
       .filter((note) => note.folderId === folder.id)
-      .map((note) => note.id));
+      .map((note) => note.id);
     if (!window.confirm(`Delete folder “${folder.name}” and its notes?`)) return;
-    setWorkspace((current) => ({
-      ...removeNotes(current, childIds),
-      folders: current.folders.filter((item) => item.id !== folder.id),
-    }));
-    setCollapsedFolderIds((current) => current.filter((id) => id !== folder.id));
+    childIds.forEach(cancelNoteSave);
+    try {
+      await Promise.all(childIds.map((id) => deleteNoteRecord(id)));
+      setWorkspace((current) => ({
+        ...removeNotes(current, new Set(childIds)),
+        folders: current.folders.filter((item) => item.id !== folder.id),
+      }));
+      setCollapsedFolderIds((current) => current.filter((id) => id !== folder.id));
+    } catch (error) {
+      setStorageError(error.message);
+    }
   }
 
   function updateNoteContent(noteId, content) {
@@ -258,12 +332,24 @@ export default function DemoWorkspace() {
       ...current,
       notes: current.notes.map((note) => note.id === noteId ? { ...note, content } : note),
     }));
+    cancelNoteSave(noteId);
+    const timer = window.setTimeout(() => {
+      saveTimers.current.delete(noteId);
+      updateNoteRecord(noteId, { content }).catch((error) => setStorageError(error.message));
+    }, 400);
+    saveTimers.current.set(noteId, { timer, content });
   }
 
   async function signOut() {
     try {
+      const pending = [...saveTimers.current.entries()];
+      pending.forEach(([id, item]) => {
+        window.clearTimeout(item.timer);
+        saveTimers.current.delete(id);
+      });
+      await Promise.all(pending.map(([id, item]) => updateNoteRecord(id, { content: item.content })));
       await logOut();
-      window.location.replace('/login');
+      window.location.replace("/login");
     } catch (error) {
       setStorageError(error.message);
     }

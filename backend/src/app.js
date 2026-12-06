@@ -6,7 +6,7 @@ import { notesRouter } from './routes/notes.js';
 
 export function createApp(){
     const app = express();
-    const pool = getPool();
+    const pool = getPool(); // get db instance
 
     app.disable('x-powered-by');
     app.use(express.json({ limit: '1mb' }));
@@ -20,6 +20,7 @@ export function createApp(){
       }
     });
 
+    // api routes
     app.use('/api/auth', authRouter);
     app.use('/api/notes', notesRouter);
 

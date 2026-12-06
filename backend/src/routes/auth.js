@@ -6,6 +6,7 @@ export const authRouter = Router();
 
 const COOKIE_NAME = 'andesite_session';
 
+// ======= helper functions =======
 function readSessionCookie(request) {
   const cookie = request.headers.cookie?.split(';').map((item) => item.trim())
     .find((item) => item.startsWith(`${COOKIE_NAME}=`));
@@ -20,6 +21,7 @@ function setSessionCookie(response, token) {
 function clearSessionCookie(response) {
   response.setHeader('Set-Cookie', `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
 }
+// ==================================
 
 authRouter.post('/signup', async (request, response, next) => {
   try {
@@ -43,6 +45,7 @@ authRouter.post('/login', async (request, response, next) => {
   }
 });
 
+// session checker; returns the user for the current session
 export function requireAuth(request, response, next) {
   const user = SessionManager.getInstance().getSession(readSessionCookie(request));
   if (!user) return response.status(401).json({ error: 'Please log in.' });

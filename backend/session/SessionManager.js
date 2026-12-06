@@ -1,5 +1,7 @@
+// singleton pattern
+// keeps login sessions in-memory map, until logout or server restart
+// auth router uses SessionManager to generate and het tokens of the users
 import { randomUUID } from 'node:crypto';
-// shortcut: sessions last until logout or server restart; add expiry for long-running multi-instance deployments.
 
 export class SessionManager {
   static instance = null;

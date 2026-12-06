@@ -19,5 +19,4 @@ The API reads `PORT` from `.env` (defaults to `3001`). Vite proxies `/api` to th
 - install mysql
 - `systemctl start mysql` (might need sudo)
 - install client: DataGrip by JetBrains or XAMPP
-- Create the database, then run `database/schema.sql`
-
+- Create the database with name "andesite", and run `database/schema.sql` as query
