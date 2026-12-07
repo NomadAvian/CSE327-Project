@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { markdown } from "@codemirror/lang-markdown";
-import { BaseEditor } from "../../../backend/editor/BaseEditor.js";
-import { MarkdownRenderer } from "../../../backend/renderer/RenderStrategy.js";
-import shareIcon from "../../assets/icons/share.svg";
+import { BaseEditor } from "../../../../backend/editor/BaseEditor.js";
+import { MarkdownRenderer } from "../../../../backend/renderer/RenderStrategy.js";
+import shareIcon from "../../../assets/icons/share.svg";
 
 const MODES = [
   { id: "editor", label: "Edit" },

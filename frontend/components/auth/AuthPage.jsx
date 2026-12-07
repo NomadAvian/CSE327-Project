@@ -20,7 +20,7 @@ export default function AuthPage({ mode }) {
       };
       if (isSignup) await signUp(credentials);
       else await logIn(credentials);
-      window.location.assign("/demo");
+      window.location.assign("/workspace/default");
     } catch (error) {
       setMessage(error.message);
       setBusy(false);
@@ -56,7 +56,6 @@ export default function AuthPage({ mode }) {
           {isSignup ? "Already have an account?" : "New to Andesite?"}{" "}
           <a href={isSignup ? "/login" : "/signup"}>{isSignup ? "Log in" : "Sign up"}</a>
         </p>
-        {!isSignup && <a className="auth-demo" href="/demo">Demo</a>}
 
       </section>
     </main>

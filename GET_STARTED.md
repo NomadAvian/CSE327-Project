@@ -4,7 +4,7 @@ Requires Node.js 22.5 or newer
 
 - Copy `.env.example` to `.env`
 - Run `npm install`
-- Run `npm run all` and open http://localhost:5173/demo
+- Run `npm run all` and open http://localhost:5173/login
 
 alternatively: for cleaner logs
 - Run `npm run api` in one terminal

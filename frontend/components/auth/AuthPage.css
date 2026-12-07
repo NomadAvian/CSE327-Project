@@ -66,8 +66,7 @@
 .auth-form input:focus-visible,
 .auth-form button:focus-visible,
 .auth-switch a:focus-visible,
-.auth-brand:focus-visible,
-.auth-demo:focus-visible {
+.auth-brand:focus-visible {
   outline: 2px solid var(--ed-accent);
   outline-offset: 3px;
 }
@@ -109,23 +108,6 @@
   text-underline-offset: 3px;
 }
 
-.auth-demo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 48px;
-  padding: 8px 18px;
-  border: 1px solid var(--ed-border);
-  border-radius: 8px;
-  color: var(--ed-text);
-  background: var(--ed-chrome);
-  font-size: 0.9rem;
-}
-
-.auth-demo:hover {
-  border-color: var(--ed-text);
-  background: var(--ed-hover);
-}
 
 @media (max-width: 480px) {
   .auth-card {

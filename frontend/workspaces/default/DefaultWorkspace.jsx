@@ -1,0 +1,147 @@
+// driver file
+import { useState } from "react";
+import useWorkspace from "./useWorkspace.js";
+import ContextMenu from "./layouts/ContextMenu.jsx";
+import EditorLayout from "./layouts/EditorLayout.jsx";
+import SidebarLayout from "./layouts/SidebarLayout.jsx";
+import "./layouts/DefaultLayout.css";
+
+const MIN_SIDEBAR_WIDTH = 180;
+const MAX_SIDEBAR_WIDTH = 480;
+
+// read the data from useWorkspace
+// renders editor, sidebar, context menu
+export default function DefaultWorkspace() {
+  const workspace = useWorkspace();
+
+  const [sidebarWidth, setSidebarWidth] = useState(230);
+  const [contextMenu, setContextMenu] = useState(null);
+  const [vaultMenuOpen, setVaultMenuOpen] = useState(false);
+
+    // current note open in the editor?
+  const activeNote = workspace.notes.find((note) => note.id === workspace.activeNoteId) ?? null;
+
+  // which notes are open as buffers/tabs?
+  const openNotes = workspace.openNoteIds
+    .map((id) => workspace.notes.find((note) => note.id === id))
+    .filter(Boolean);
+
+  // edge case: note in the trash cannot be edited
+  const canEdit = activeNote !== null && activeNote.folder_kind !== "trash";
+
+  function closeMenus() {
+    setContextMenu(null);
+    setVaultMenuOpen(false);
+  }
+
+  // sidebar resizing
+  function startResize(event) {
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = sidebarWidth;
+
+    function onMove(moveEvent) {
+      const next = startWidth + moveEvent.clientX - startX;
+      setSidebarWidth(Math.max(MIN_SIDEBAR_WIDTH, Math.min(MAX_SIDEBAR_WIDTH, next)));
+    }
+
+    function onStop() {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onStop);
+    }
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onStop);
+  }
+
+  // right click menu
+  function openContextMenu(event, target) {
+    event.preventDefault();
+    event.stopPropagation();
+    setContextMenu({ ...target, x: event.clientX, y: event.clientY });
+  }
+
+  function menuActions() {
+    if (!contextMenu) return [];
+
+    if (contextMenu.kind === "folder") {
+      const folder = workspace.folders.find((item) => item.id === contextMenu.id);
+      if (!folder || folder.kind === "trash") return [];
+      return [
+        { label: "New note", run: () => workspace.createNote(folder.id) },
+        { label: "New subfolder", run: () => workspace.createFolder(folder.id) },
+        { label: "Rename folder", run: () => workspace.renameFolder(folder) },
+        { label: "Delete empty folder", run: () => workspace.deleteFolder(folder), danger: true },
+      ];
+    }
+
+    if (contextMenu.kind === "note") {
+      const note = workspace.notes.find((item) => item.id === contextMenu.id);
+      if (!note) return [];
+      if (note.folder_kind === "trash") {
+        return [
+          { label: "Restore note", run: () => workspace.moveNote(note, workspace.rootFolderId) },
+          { label: "Delete permanently", run: () => workspace.deleteNote(note), danger: true },
+        ];
+      }
+      return [
+        { label: "New note", run: () => workspace.createNote(note.folderId) },
+        { label: "New folder", run: () => workspace.createFolder(note.folderId) },
+        { label: "Move to folder", run: () => workspace.moveNoteToFolder(note) },
+        { label: "Rename note", run: () => workspace.renameNote(note) },
+        { label: "Move to Trash", run: () => workspace.deleteNote(note), danger: true },
+      ];
+    }
+
+    return [
+      { label: "New note", run: () => workspace.createNote(workspace.rootFolderId) },
+      { label: "New folder", run: () => workspace.createFolder(workspace.rootFolderId) },
+    ];
+  }
+
+  return (
+    <div
+      className="app-shell"
+      style={{ "--sidebar-width": `${sidebarWidth}px` }}
+      onClick={closeMenus}
+      onKeyDown={(event) => { if (event.key === "Escape") setContextMenu(null); }}
+    >
+      <SidebarLayout
+        vaultName={workspace.vaultName}
+        vaultMenuOpen={vaultMenuOpen}
+        onToggleVaultMenu={() => setVaultMenuOpen((open) => !open)}
+        notes={workspace.notes}
+        folders={workspace.folders}
+        rootFolderId={workspace.rootFolderId}
+        activeNoteId={workspace.activeNoteId}
+        onOpenNote={workspace.openNote}
+        onOpenContextMenu={openContextMenu}
+        onCreateNote={() => workspace.createNote(workspace.rootFolderId)}
+        onSignOut={workspace.signOut}
+        loading={workspace.loading}
+        error={workspace.error}
+        sidebarWidth={sidebarWidth}
+        minSidebarWidth={MIN_SIDEBAR_WIDTH}
+        maxSidebarWidth={MAX_SIDEBAR_WIDTH}
+        onStartResize={startResize}
+      />
+
+      <EditorLayout
+        openNotes={openNotes}
+        activeNote={activeNote}
+        activeNoteId={workspace.activeNoteId}
+        canEdit={canEdit}
+        onOpenNote={workspace.openNote}
+        onCloseTab={workspace.closeTab}
+        onCreateNote={() => workspace.createNote(workspace.rootFolderId)}
+        onChangeContent={workspace.updateNoteContent}
+      />
+
+      <ContextMenu
+        contextMenu={contextMenu}
+        actions={menuActions()}
+        onClose={() => setContextMenu(null)}
+      />
+    </div>
+  );
+}
