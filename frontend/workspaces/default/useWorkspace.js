@@ -41,7 +41,7 @@ function mapFolder(folder) {
 
 // This hook loads the workspace from the server and changes it.
 // It returns the data (notes, folders, open tabs) and the actions (create, rename, delete).
-export default function useWorkspace() {
+export default function useWorkspace({ autosaveDelay = 500 } = {}) {
   const [notes, setNotes] = useState([]);
   const [folders, setFolders] = useState([]);
   const [openNoteIds, setOpenNoteIds] = useState([]);
@@ -53,6 +53,7 @@ export default function useWorkspace() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saveStatus, setSaveStatus] = useState("idle");
+  const [user, setUser] = useState(null);
 
   const [subject] = useState(() => new WorkspaceSubject());
   const autosaveRef = useRef(null);
@@ -78,6 +79,7 @@ export default function useWorkspace() {
     const tabsObserver = new TabPersistenceObserver(subject);
     const autosave = new AutosaveObserver({
       subject,
+      delay: autosaveDelay,
       saveNote: (vaultId, noteId, content) => updateNoteRequest(vaultId, noteId, { content }),
     });
     autosaveRef.current = autosave;
@@ -90,11 +92,18 @@ export default function useWorkspace() {
     };
   }, [subject]);
 
+  // The observer keeps its debounce timer, so update the delay in place
+  // instead of recreating it (which would drop unsaved edits).
+  useEffect(() => {
+    if (autosaveRef.current) autosaveRef.current.delay = autosaveDelay;
+  }, [autosaveDelay]);
+
   // Step 1: load the user, the vault, and its folders and notes.
   useEffect(() => {
     async function load() {
       try {
-        await getCurrentUser(); // throws 401 when the user is not logged in
+        const { user: currentUser } = await getCurrentUser(); // throws 401 when the user is not logged in
+        setUser(currentUser);
         const vaults = await listVaults();
         const vault = vaults[0];
         if (!vault) throw new Error("No vault found for this account.");
@@ -342,6 +351,7 @@ export default function useWorkspace() {
     error,
     loading,
     saveStatus,
+    user,
     // actions
     openNote,
     closeTab,

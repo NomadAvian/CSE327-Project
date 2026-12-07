@@ -11,6 +11,8 @@ export default function EditorLayout({
   onCreateNote,
   onChangeContent,
   saveStatus,
+  defaultViewMode,
+  editorFontSize,
 }) {
   return (
     <main className="workspace" aria-label="Workspace">
@@ -46,6 +48,8 @@ export default function EditorLayout({
             value={activeNote.content}
             onChange={(content) => onChangeContent(activeNote.id, content)}
             saveStatus={saveStatus}
+            defaultViewMode={defaultViewMode}
+            editorFontSize={editorFontSize}
           />
         ) : (
           <div className="workspace-empty">

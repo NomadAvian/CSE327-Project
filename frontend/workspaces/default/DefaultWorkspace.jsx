@@ -1,8 +1,10 @@
 // driver file
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import useWorkspace from "./useWorkspace.js";
+import { normalizePreferences, readPreferences, writePreferences } from "./preferences.js";
 import ContextMenu from "./layouts/ContextMenu.jsx";
 import EditorLayout from "./layouts/EditorLayout.jsx";
+import SettingsPanel from "./layouts/SettingsPanel.jsx";
 import SidebarLayout from "./layouts/SidebarLayout.jsx";
 import "./layouts/DefaultLayout.css";
 
@@ -12,13 +14,23 @@ const MAX_SIDEBAR_WIDTH = 480;
 // read the data from useWorkspace
 // renders editor, sidebar, context menu
 export default function DefaultWorkspace() {
-  const workspace = useWorkspace();
+  const [preferences, setPreferences] = useState(readPreferences);
+  const workspace = useWorkspace({ autosaveDelay: preferences.autosaveDelay });
 
   const [sidebarWidth, setSidebarWidth] = useState(230);
   const [contextMenu, setContextMenu] = useState(null);
   const [vaultMenuOpen, setVaultMenuOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
-    // current note open in the editor?
+  useEffect(() => {
+    writePreferences(preferences);
+  }, [preferences]);
+
+  function changePreference(patch) {
+    setPreferences((current) => normalizePreferences({ ...current, ...patch }));
+  }
+
+  // current note open in the editor?
   const activeNote = workspace.notes.find((note) => note.id === workspace.activeNoteId) ?? null;
 
   // which notes are open as buffers/tabs?
@@ -123,6 +135,7 @@ export default function DefaultWorkspace() {
         onOpenContextMenu={openContextMenu}
         onCreateNote={() => workspace.createNote(workspace.rootFolderId)}
         onSignOut={workspace.signOut}
+        onOpenSettings={() => setSettingsOpen(true)}
         loading={workspace.loading}
         error={workspace.error}
         sidebarWidth={sidebarWidth}
@@ -141,12 +154,22 @@ export default function DefaultWorkspace() {
         onCreateNote={() => workspace.createNote(workspace.rootFolderId)}
         onChangeContent={workspace.updateNoteContent}
         saveStatus={workspace.saveStatus}
+        defaultViewMode={preferences.defaultViewMode}
+        editorFontSize={preferences.editorFontSize}
       />
 
       <ContextMenu
         contextMenu={contextMenu}
         actions={menuActions()}
         onClose={() => setContextMenu(null)}
+      />
+
+      <SettingsPanel
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        user={workspace.user}
+        preferences={preferences}
+        onChangePreference={changePreference}
       />
     </div>
   );

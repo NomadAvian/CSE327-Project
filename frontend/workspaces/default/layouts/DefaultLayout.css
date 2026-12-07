@@ -352,6 +352,224 @@
   color: var(--ed-red);
 }
 
+/* ========================================
+   Settings panel
+======================================== */
+
+.settings-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  padding: 24px;
+  place-items: center;
+  background: #0c0f12a3;
+}
+
+.settings-panel {
+  display: flex;
+  width: min(520px, 100%);
+  max-height: calc(100vh - 48px);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ed-border);
+  border-radius: 12px;
+  background: var(--ed-chrome);
+  color: var(--ed-text);
+  box-shadow: 0 24px 60px #000a;
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--ed-border);
+}
+
+.settings-header h2 {
+  margin: 0;
+  color: var(--ed-text-strong);
+  font-size: 1rem;
+}
+
+.settings-close {
+  display: inline-grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ed-text-muted);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.settings-close:hover {
+  background: var(--ed-hover);
+  color: var(--ed-text-strong);
+}
+
+.settings-body {
+  display: grid;
+  gap: 22px;
+  padding: 20px;
+  overflow: auto;
+}
+
+.settings-section h3 {
+  margin: 0 0 10px;
+  color: var(--ed-text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.settings-account {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.settings-account div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.settings-account dt {
+  color: var(--ed-text-muted);
+}
+
+.settings-account dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--ed-text-strong);
+  text-align: right;
+}
+
+.settings-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+  font-size: 0.88rem;
+}
+
+.settings-field:last-of-type {
+  margin-bottom: 0;
+}
+
+.settings-field select {
+  min-width: 150px;
+  padding: 7px 9px;
+  border: 1px solid var(--ed-border);
+  border-radius: 6px;
+  background: var(--ed-raised);
+  color: var(--ed-text-strong);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.settings-field select:focus-visible,
+.settings-mode-group button:focus-visible,
+.settings-close:focus-visible,
+.settings-done:focus-visible {
+  outline: 2px solid var(--ed-accent);
+  outline-offset: 2px;
+}
+
+.settings-mode-group {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ed-border);
+  border-radius: 7px;
+  background: var(--ed-bg);
+}
+
+.settings-mode-group button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ed-text);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.settings-mode-group button:hover {
+  background: var(--ed-hover);
+}
+
+.settings-mode-group button.is-active {
+  background: var(--ed-raised);
+  color: var(--ed-text-strong);
+}
+
+.settings-preview {
+  margin: 12px 0 0;
+  padding: 12px;
+  overflow: hidden;
+  border: 1px dashed var(--ed-border);
+  border-radius: 8px;
+  background: var(--ed-bg);
+  color: var(--ed-text-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-hint {
+  margin: 10px 0 0;
+  color: var(--ed-text-muted);
+  font-size: 0.75rem;
+}
+
+.settings-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 20px;
+  border-top: 1px solid var(--ed-border);
+}
+
+.settings-done {
+  padding: 8px 16px;
+  border: 1px solid var(--ed-border);
+  border-radius: 6px;
+  background: var(--ed-raised);
+  color: var(--ed-text-strong);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.settings-done:hover {
+  background: var(--ed-hover);
+}
+
+@media (max-width: 480px) {
+  .settings-overlay {
+    padding: 12px;
+  }
+
+  .settings-field {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .settings-field select,
+  .settings-mode-group {
+    width: 100%;
+  }
+}
+
 @media (max-width: 640px) {
   .sidebar-list,
   .sidebar-footer,

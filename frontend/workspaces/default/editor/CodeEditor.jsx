@@ -1,15 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { markdown } from "@codemirror/lang-markdown";
 import { createEditorForMode } from "../../../../backend/editor/Editor.js";
 import { MarkdownRenderer } from "../../../../backend/renderer/RenderStrategy.js";
+import { VIEW_MODES } from "../preferences.js";
 import shareIcon from "../../../assets/icons/share.svg";
-
-const MODES = [
-  { id: "editor", label: "Edit" },
-  { id: "split", label: "Split" },
-  { id: "preview", label: "View" },
-];
 
 const SAVE_LABELS = {
   saving: "Saving…",
@@ -17,8 +12,18 @@ const SAVE_LABELS = {
   error: "Save failed",
 };
 
-export default function CodeEditor({ value = "", onChange, saveStatus = "idle" }) {
-  const [mode, setMode] = useState("split");
+export default function CodeEditor({
+  value = "",
+  onChange,
+  saveStatus = "idle",
+  defaultViewMode = "split",
+  editorFontSize = 14,
+}) {
+  const [mode, setMode] = useState(defaultViewMode);
+
+  useEffect(() => {
+    setMode(defaultViewMode);
+  }, [defaultViewMode]);
 
   const editor = useMemo(() => createEditorForMode(mode, new MarkdownRenderer()), [mode]);
 
@@ -35,12 +40,17 @@ export default function CodeEditor({ value = "", onChange, saveStatus = "idle" }
 
 
   return (
-    <div className="editor-container">
+    <div
+      className="editor-container"
+      style={{
+        "--editor-font-size": `${editorFontSize}px`,
+      }}
+    >
       <div className="editor-toolbar" role="group" aria-label="Note view mode">
         {SAVE_LABELS[saveStatus] && (
           <span className="editor-save-status" role="status">{SAVE_LABELS[saveStatus]}</span>
         )}
-        {MODES.map(({ id, label }) => (
+        {VIEW_MODES.map(({ id, label }) => (
           <button
             key={id}
             type="button"

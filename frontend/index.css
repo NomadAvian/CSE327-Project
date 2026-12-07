@@ -227,7 +227,7 @@ a {
 }
 
 .editor-cm .cm-editor {
-  font-size: 14px;
+  font-size: var(--editor-font-size, 14px);
 }
 
 .editor-cm .cm-scroller {

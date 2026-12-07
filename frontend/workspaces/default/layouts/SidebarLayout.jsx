@@ -35,6 +35,7 @@ export default function SidebarLayout({
   onOpenContextMenu,
   onCreateNote,
   onSignOut,
+  onOpenSettings,
   loading,
   error,
   sidebarWidth,
@@ -175,7 +176,13 @@ export default function SidebarLayout({
           <button type="button" className="workspace-icon-button" aria-label="Sign out" title="Sign out" onClick={onSignOut}>
             <Icon name="profile" />
           </button>
-          <button type="button" className="workspace-icon-button" aria-label="Settings" title="Settings">
+          <button
+            type="button"
+            className="workspace-icon-button"
+            aria-label="Settings"
+            title="Settings"
+            onClick={onOpenSettings}
+          >
             <Icon name="settings" />
           </button>
         </div>
