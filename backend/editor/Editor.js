@@ -25,6 +25,12 @@ export class EditorDecorator extends Editor {
   }
   open(note)    { this.wrapped.open(note); }
   edit(content) { this.wrapped.edit(content); }
+  preview()     { return this.wrapped.preview(); }
+  raw()         { return this.wrapped.raw(); }
+
+  capabilities() {
+    return this.wrapped.capabilities();
+  }
 }
 
 // SyntaxHighlightDecorator
@@ -44,6 +50,10 @@ export class SyntaxHighlightDecorator extends EditorDecorator {
     // TODO: return highlighter.highlight(this.wrapped.raw())
     return '';
   }
+
+  capabilities() {
+    return { ...super.capabilities(), editor: true, syntaxHighlight: true };
+  }
 }
 
 // LivePreviewDecorator
@@ -61,6 +71,10 @@ export class LivePreviewDecorator extends EditorDecorator {
   extra() {
     // Returns rendered HTML for the live preview pane
     return this.wrapped.preview ? this.wrapped.preview() : '';
+  }
+
+  capabilities() {
+    return { ...super.capabilities(), preview: true, livePreview: true };
   }
 }
 
@@ -81,6 +95,10 @@ export class LinkAutocompleteDecorator extends EditorDecorator {
     // TODO: return autocompleteIndex.suggest(currentToken)
     return [];
   }
+
+  capabilities() {
+    return { ...super.capabilities(), autocomplete: true };
+  }
 }
 
 // helper: build the full decorated editor in one go
@@ -90,5 +108,21 @@ export function createDecoratedEditor(note, strategy, handler) {
   editor = new SyntaxHighlightDecorator(editor);
   editor = new LivePreviewDecorator(editor);
   editor = new LinkAutocompleteDecorator(editor);
+  return editor;
+}
+
+// Each editor mode is a different set of decorators:
+const MODE_DECORATORS = {
+  editor: [SyntaxHighlightDecorator],
+  split: [SyntaxHighlightDecorator, LivePreviewDecorator],
+  preview: [LivePreviewDecorator],
+};
+
+export function createEditorForMode(mode, strategy, handler) {
+  const decorators = MODE_DECORATORS[mode] ?? MODE_DECORATORS.split;
+  let editor = new BaseEditor(strategy, handler);
+  for (const Decorator of decorators) {
+    editor = new Decorator(editor);
+  }
   return editor;
 }

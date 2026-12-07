@@ -41,4 +41,9 @@ export class BaseEditor extends Editor {
   raw() {
     return this._content;
   }
+
+  // Which UI capabilities the editor currently has.
+  capabilities() {
+    return { editor: false, preview: false, autocomplete: false };
+  }
 }

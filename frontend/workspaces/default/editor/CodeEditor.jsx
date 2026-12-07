@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { markdown } from "@codemirror/lang-markdown";
-import { BaseEditor } from "../../../../backend/editor/BaseEditor.js";
+import { createEditorForMode } from "../../../../backend/editor/Editor.js";
 import { MarkdownRenderer } from "../../../../backend/renderer/RenderStrategy.js";
 import shareIcon from "../../../assets/icons/share.svg";
 
@@ -14,21 +14,18 @@ const MODES = [
 export default function CodeEditor({ value = "", onChange }) {
   const [mode, setMode] = useState("split");
 
-  // context (BaseEditor) holds the RenderStrategy
-  // swap the renderer here to change behavior without touching this component
-  const editor = useMemo(() => new BaseEditor(new MarkdownRenderer()), []);
+  const editor = useMemo(() => createEditorForMode(mode, new MarkdownRenderer()), [mode]);
 
   const content = value;
 
   const extensions = useMemo(() => [markdown()], []);
 
+  const { editor: showEditor, preview: showPreview } = editor.capabilities();
+
   const renderedMarkdown = useMemo(() => {
     editor.edit(content);
-    return editor.preview();
-  }, [editor, content]);
-
-  const showEditor = mode === "editor" || mode === "split";
-  const showPreview = mode === "preview" || mode === "split";
+    return showPreview ? editor.preview() : "";
+  }, [editor, content, showPreview]);
 
 
   return (
