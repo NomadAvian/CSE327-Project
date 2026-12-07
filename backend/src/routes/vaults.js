@@ -50,6 +50,12 @@ vaultsRouter.delete('/:vaultId/folders/:folderId', async (request, response) => 
   response.status(204).end();
 });
 
+vaultsRouter.delete('/:vaultId/trash', async (request, response) => {
+  const deleted = await NoteService.emptyTrash(request.user.id, request.params.vaultId);
+  if (deleted === null) return response.status(404).json({ error: 'Vault not found.' });
+  response.json({ deleted });
+});
+
 vaultsRouter.get('/:vaultId/notes', async (request, response) => {
   const notes = await NoteService.listNotes(request.user.id, request.params.vaultId);
   if (!notes) return response.status(404).json({ error: 'Vault not found.' });

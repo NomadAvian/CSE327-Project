@@ -66,7 +66,12 @@ export default function DefaultWorkspace() {
 
     if (contextMenu.kind === "folder") {
       const folder = workspace.folders.find((item) => item.id === contextMenu.id);
-      if (!folder || folder.kind === "trash") return [];
+      if (!folder) return [];
+      if (folder.kind === "trash") {
+        return [
+          { label: "Clear Trash", run: () => workspace.clearTrash(), danger: true },
+        ];
+      }
       return [
         { label: "New note", run: () => workspace.createNote(folder.id) },
         { label: "New subfolder", run: () => workspace.createFolder(folder.id) },

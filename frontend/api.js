@@ -67,5 +67,8 @@ export function moveNote(vaultId, id, fromFolderId, toFolderId) {
 export function permanentlyDeleteNote(vaultId, id) {
   return request(`/vaults/${vaultId}/notes/${id}`, { method: 'DELETE' });
 }
+export function emptyTrash(vaultId) {
+  return request(`/vaults/${vaultId}/trash`, { method: 'DELETE' });
+}
 
 

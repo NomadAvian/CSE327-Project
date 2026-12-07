@@ -242,4 +242,21 @@ export const NoteService = {
     );
     return result.affectedRows > 0;
   },
+
+  // Permanently remove every note in the vault's Trash. Returns the number of
+  // deleted notes, or null when the vault does not belong to this user.
+  async emptyTrash(ownerId, vaultId) {
+    if (!await findOwnedVault(vaultId, ownerId)) return null;
+    const [rows] = await getPool().execute(
+      "SELECT id FROM folders WHERE vault_id = ? AND kind = 'trash'",
+      [vaultId],
+    );
+    const trash = rows[0];
+    if (!trash) return 0;
+    const [result] = await getPool().execute(
+      'DELETE FROM notes WHERE vault_id = ? AND folder_id = ?',
+      [vaultId, trash.id],
+    );
+    return result.affectedRows;
+  },
 };

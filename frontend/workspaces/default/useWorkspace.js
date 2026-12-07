@@ -3,6 +3,7 @@ import {
   createFolder as createFolderRequest,
   createNote as createNoteRequest,
   deleteFolder as deleteFolderRequest,
+  emptyTrash as emptyTrashRequest,
   getCurrentUser,
   listFolders,
   listNotes,
@@ -262,6 +263,28 @@ export default function useWorkspace() {
 
   // ---------- folders ----------
 
+  // Permanently delete every note the Trash folder.
+  async function clearTrash() {
+    const trashedIds = notes
+      .filter((note) => note.folder_kind === "trash")
+      .map((note) => note.id);
+    if (trashedIds.length === 0) return;
+    if (!window.confirm(`Permanently delete ${trashedIds.length} note(s) in Trash?`)) return;
+
+    try {
+      await emptyTrashRequest(vaultId);
+      const removed = new Set(trashedIds);
+      setNotes((current) => current.filter((note) => !removed.has(note.id)));
+      const remainingOpen = openNoteIds.filter((id) => !removed.has(id));
+      setOpenNoteIds(remainingOpen);
+      if (removed.has(activeNoteId)) {
+        setActiveNoteId(remainingOpen[remainingOpen.length - 1] ?? null);
+      }
+    } catch (err) {
+      reportError(err);
+    }
+  }
+
   async function createFolder(parentFolderId = rootFolderId) {
     const name = window.prompt("New folder name", "Untitled folder")?.trim();
     if (!name || !parentFolderId) return;
@@ -330,6 +353,7 @@ export default function useWorkspace() {
     moveNoteToFolder,
     deleteNote,
     deleteFolder,
+    clearTrash,
     updateNoteContent,
     signOut,
   };
