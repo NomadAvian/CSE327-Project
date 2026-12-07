@@ -1,0 +1,74 @@
+// calls andesite api routes
+const BASE_URL = '/api';
+
+// helper function
+async function request(path, { method = 'GET', body } = {}) {
+  const response = await fetch(`${BASE_URL}${path}`, {
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (response.status === 204) return null;
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = new Error(data?.error ?? `request failed (${response.status})`);
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+// auth + session requests
+export const signUp = (payload) => request('/auth/signup', { method: 'POST', body: payload });
+export const logIn = (payload) => request('/auth/login', { method: 'POST', body: payload });
+export const logOut = () => request('/auth/logout', { method: 'POST' });
+export const getCurrentUser = () => request('/auth/me');
+
+// vault + folder apis
+export async function listVaults() {
+  return (await request('/vaults')).vaults;
+}
+export async function listFolders(vaultId) {
+  return (await request(`/vaults/${vaultId}/folders`)).folders;
+}
+export async function createFolder(vaultId, payload) {
+  return (await request(`/vaults/${vaultId}/folders`, { method: 'POST', body: payload })).folder;
+}
+export async function renameFolder(vaultId, folderId, name) {
+  return (await request(`/vaults/${vaultId}/folders/${folderId}`, { method: 'PUT', body: { name } })).folder;
+}
+export function moveFolder(vaultId, folderId, parentFolderId) {
+  return request(`/vaults/${vaultId}/folders/${folderId}/move`, {
+    method: 'POST',
+    body: { parentFolderId },
+  });
+}
+export function deleteFolder(vaultId, folderId) {
+  return request(`/vaults/${vaultId}/folders/${folderId}`, { method: 'DELETE' });
+}
+
+
+// note apis
+export async function listNotes(vaultId) {
+  return (await request(`/vaults/${vaultId}/notes`)).notes;
+}
+export async function createNote(vaultId, payload) {
+  return (await request(`/vaults/${vaultId}/notes`, { method: 'POST', body: payload })).note;
+}
+export async function updateNote(vaultId, id, payload) {
+  return (await request(`/vaults/${vaultId}/notes/${id}`, { method: 'PUT', body: payload })).note;
+}
+export function moveNote(vaultId, id, fromFolderId, toFolderId) {
+  return request(`/vaults/${vaultId}/notes/${id}/move`, {
+    method: 'POST',
+    body: { fromFolderId, toFolderId },
+  });
+}
+export function permanentlyDeleteNote(vaultId, id) {
+  return request(`/vaults/${vaultId}/notes/${id}`, { method: 'DELETE' });
+}
+export function emptyTrash(vaultId) {
+  return request(`/vaults/${vaultId}/trash`, { method: 'DELETE' });
+}
+
+

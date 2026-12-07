@@ -1,0 +1,117 @@
+.auth-page {
+  display: grid;
+  min-height: 100%;
+  place-items: center;
+  padding: 24px;
+  color: var(--ed-text-strong);
+  background: var(--auth-bg);
+}
+
+.auth-card {
+  width: min(100%, 760px);
+  min-height: min(640px, calc(100vh - 48px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  border: 1px solid var(--ed-border);
+  border-radius: 32px;
+}
+
+.auth-brand {
+  margin-bottom: 48px;
+  font-size: 2rem;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+.auth-card h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 550;
+}
+
+.auth-caption {
+  margin: 10px 0 28px;
+  color: var(--ed-text-muted);
+  text-align: center;
+}
+
+.auth-form {
+  width: min(100%, 310px);
+  display: grid;
+  gap: 14px;
+}
+
+.auth-form label {
+  display: grid;
+  gap: 7px;
+  color: var(--ed-text);
+  font-size: 0.9rem;
+}
+
+.auth-form input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 13px;
+  border: 1px solid var(--ed-border);
+  border-radius: 10px;
+  outline: none;
+  color: var(--ed-text-strong);
+  background: var(--ed-chrome);
+  font: inherit;
+}
+
+.auth-form input:focus-visible,
+.auth-form button:focus-visible,
+.auth-switch a:focus-visible,
+.auth-brand:focus-visible {
+  outline: 2px solid var(--ed-accent);
+  outline-offset: 3px;
+}
+
+.auth-form button {
+  min-height: 46px;
+  margin-top: 3px;
+  border: 1px solid var(--ed-border);
+  border-radius: 10px;
+  color: var(--ed-text-strong);
+  background: var(--ed-border);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-form button:hover {
+  background: var(--ed-hover);
+}
+
+.auth-status {
+  min-height: 1.25em;
+  margin: 14px 0 0;
+  color: var(--ed-text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.auth-switch {
+  margin: 4px 0 0;
+  color: var(--ed-text-muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.auth-switch a {
+  color: var(--ed-text-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+
+@media (max-width: 480px) {
+  .auth-card {
+    min-height: calc(100vh - 48px);
+    border-radius: 24px;
+  }
+}
