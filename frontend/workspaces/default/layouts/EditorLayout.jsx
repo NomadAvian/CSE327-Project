@@ -10,6 +10,7 @@ export default function EditorLayout({
   onCloseTab,
   onCreateNote,
   onChangeContent,
+  saveStatus,
 }) {
   return (
     <main className="workspace" aria-label="Workspace">
@@ -44,6 +45,7 @@ export default function EditorLayout({
             key={activeNote.id}
             value={activeNote.content}
             onChange={(content) => onChangeContent(activeNote.id, content)}
+            saveStatus={saveStatus}
           />
         ) : (
           <div className="workspace-empty">

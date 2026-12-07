@@ -13,22 +13,13 @@ import {
   renameFolder as renameFolderRequest,
   updateNote as updateNoteRequest,
 } from "../../api.js";
-
-// Open tabs are remembered in the browser, so a reload keeps the same tabs open.
-const TABS_KEY = "andesite-open-tabs";
-
-// Wait 400 ms after the last key press before saving a note.
-const SAVE_DELAY = 400;
-
-function readSavedTabs() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(TABS_KEY));
-    if (saved && Array.isArray(saved.openNoteIds)) return saved;
-  } catch {
-    // Ignore broken saved data.
-  }
-  return { openNoteIds: [], activeNoteId: null };
-}
+import {
+  AutosaveObserver,
+  readSavedTabs,
+  TabPersistenceObserver,
+  WorkspaceEvent,
+  WorkspaceSubject,
+} from "./workspaceEvents.js";
 
 // The server sends snake_case names. The UI uses camelCase names.
 function mapNote(note) {
@@ -60,9 +51,43 @@ export default function useWorkspace() {
   const [trashFolderId, setTrashFolderId] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [saveStatus, setSaveStatus] = useState("idle");
 
-  // Save timers for edited notes: note id -> { timer, content }
-  const saveTimers = useRef(new Map());
+  const [subject] = useState(() => new WorkspaceSubject());
+  const autosaveRef = useRef(null);
+
+  function reportError(error, message = error?.message ?? "Something went wrong") {
+    subject.emit(WorkspaceEvent.ERROR, { message, error });
+  }
+
+  // Observers own the side effects; the hook only publishes events.
+  useEffect(() => {
+    const stateObserver = {
+      update(event) {
+        if (event.type === WorkspaceEvent.NOTE_SAVING) setSaveStatus("saving");
+        else if (event.type === WorkspaceEvent.NOTE_SAVED) setSaveStatus("saved");
+        else if (event.type === WorkspaceEvent.ERROR) {
+          setError(event.message);
+          if (event.source === "autosave") setSaveStatus("error");
+        }
+      },
+    };
+
+    subject.subscribe(stateObserver);
+    const tabsObserver = new TabPersistenceObserver(subject);
+    const autosave = new AutosaveObserver({
+      subject,
+      saveNote: (vaultId, noteId, content) => updateNoteRequest(vaultId, noteId, { content }),
+    });
+    autosaveRef.current = autosave;
+
+    return () => {
+      subject.unsubscribe(stateObserver);
+      tabsObserver.dispose();
+      autosave.dispose();
+      autosaveRef.current = null;
+    };
+  }, [subject]);
 
   // Step 1: load the user, the vault, and its folders and notes.
   useEffect(() => {
@@ -104,7 +129,7 @@ export default function useWorkspace() {
           window.location.replace("/login");
           return;
         }
-        setError(err.message);
+        reportError(err);
       } finally {
         setLoading(false);
       }
@@ -113,11 +138,11 @@ export default function useWorkspace() {
     load();
   }, []);
 
-  // Remember the open tabs in the browser after every change.
+  // Publish tab changes; TabPersistenceObserver handles localStorage.
   useEffect(() => {
     if (!vaultId) return;
-    localStorage.setItem(TABS_KEY, JSON.stringify({ openNoteIds, activeNoteId }));
-  }, [openNoteIds, activeNoteId, vaultId]);
+    subject.emit(WorkspaceEvent.TABS_CHANGED, { openNoteIds, activeNoteId });
+  }, [subject, openNoteIds, activeNoteId, vaultId]);
 
   // ---------- tabs ----------
 
@@ -138,21 +163,12 @@ export default function useWorkspace() {
 
   // Save the newest text of one note right now (used before a move or a delete).
   async function savePending(noteId) {
-    const pending = saveTimers.current.get(noteId);
-    if (!pending) return;
-    window.clearTimeout(pending.timer);
-    saveTimers.current.delete(noteId);
-    await updateNoteRequest(vaultId, noteId, { content: pending.content });
+    await autosaveRef.current?.flush(noteId);
   }
 
   // Save every note that still has unsaved text (used on sign out).
   async function saveAll() {
-    const pending = [...saveTimers.current.entries()];
-    saveTimers.current.clear();
-    await Promise.all(pending.map(([noteId, item]) => {
-      window.clearTimeout(item.timer);
-      return updateNoteRequest(vaultId, noteId, { content: item.content });
-    }));
+    await autosaveRef.current?.flushAll();
   }
 
   function updateNoteContent(noteId, content) {
@@ -161,15 +177,8 @@ export default function useWorkspace() {
       note.id === noteId ? { ...note, content } : note
     )));
 
-    // Then wait a moment and save it to the server.
-    const previous = saveTimers.current.get(noteId);
-    if (previous) window.clearTimeout(previous.timer);
-    const timer = window.setTimeout(() => {
-      saveTimers.current.delete(noteId);
-      updateNoteRequest(vaultId, noteId, { content })
-        .catch((err) => setError(err.message));
-    }, SAVE_DELAY);
-    saveTimers.current.set(noteId, { timer, content });
+    // AutosaveObserver debounces this and saves it through the API.
+    subject.emit(WorkspaceEvent.NOTE_CHANGED, { vaultId, noteId, content });
   }
 
   // ---------- notes ----------
@@ -186,7 +195,7 @@ export default function useWorkspace() {
       setNotes((current) => [...current, note]);
       openNote(note.id);
     } catch (err) {
-      setError(err.message);
+      reportError(err);
     }
   }
 
@@ -199,7 +208,7 @@ export default function useWorkspace() {
         item.id === note.id ? { ...item, title } : item
       )));
     } catch (err) {
-      setError(err.message);
+      reportError(err);
     }
   }
 
@@ -223,13 +232,13 @@ export default function useWorkspace() {
     if (!name) return;
     const target = folders.find((folder) => folder.name === name.trim());
     if (!target) {
-      setError("No folder with that name.");
+      reportError(null, "No folder with that name.");
       return;
     }
     try {
       await moveNote(note, target.id);
     } catch (err) {
-      setError(err.message);
+      reportError(err);
     }
   }
 
@@ -247,7 +256,7 @@ export default function useWorkspace() {
         closeTab(note.id);
       }
     } catch (err) {
-      setError(err.message);
+      reportError(err);
     }
   }
 
@@ -260,7 +269,7 @@ export default function useWorkspace() {
       const folder = mapFolder(await createFolderRequest(vaultId, { name, parentFolderId }));
       setFolders((current) => [...current, folder]);
     } catch (err) {
-      setError(err.message);
+      reportError(err);
     }
   }
 
@@ -273,7 +282,7 @@ export default function useWorkspace() {
         item.id === folder.id ? { ...item, name } : item
       )));
     } catch (err) {
-      setError(err.message);
+      reportError(err);
     }
   }
 
@@ -283,7 +292,7 @@ export default function useWorkspace() {
       await deleteFolderRequest(vaultId, folder.id);
       setFolders((current) => current.filter((item) => item.id !== folder.id));
     } catch (err) {
-      setError(err.message);
+      reportError(err);
     }
   }
 
@@ -295,7 +304,7 @@ export default function useWorkspace() {
       await logOut();
       window.location.replace("/login");
     } catch (err) {
-      setError(err.message);
+      reportError(err);
     }
   }
 
@@ -309,6 +318,7 @@ export default function useWorkspace() {
     rootFolderId,
     error,
     loading,
+    saveStatus,
     // actions
     openNote,
     closeTab,

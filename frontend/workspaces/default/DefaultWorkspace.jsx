@@ -135,6 +135,7 @@ export default function DefaultWorkspace() {
         onCloseTab={workspace.closeTab}
         onCreateNote={() => workspace.createNote(workspace.rootFolderId)}
         onChangeContent={workspace.updateNoteContent}
+        saveStatus={workspace.saveStatus}
       />
 
       <ContextMenu

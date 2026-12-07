@@ -11,7 +11,13 @@ const MODES = [
   { id: "preview", label: "View" },
 ];
 
-export default function CodeEditor({ value = "", onChange }) {
+const SAVE_LABELS = {
+  saving: "Saving…",
+  saved: "Saved",
+  error: "Save failed",
+};
+
+export default function CodeEditor({ value = "", onChange, saveStatus = "idle" }) {
   const [mode, setMode] = useState("split");
 
   const editor = useMemo(() => createEditorForMode(mode, new MarkdownRenderer()), [mode]);
@@ -31,6 +37,9 @@ export default function CodeEditor({ value = "", onChange }) {
   return (
     <div className="editor-container">
       <div className="editor-toolbar" role="group" aria-label="Note view mode">
+        {SAVE_LABELS[saveStatus] && (
+          <span className="editor-save-status" role="status">{SAVE_LABELS[saveStatus]}</span>
+        )}
         {MODES.map(({ id, label }) => (
           <button
             key={id}
