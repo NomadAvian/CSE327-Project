@@ -24,16 +24,48 @@ export const logIn = (payload) => request('/auth/login', { method: 'POST', body:
 export const logOut = () => request('/auth/logout', { method: 'POST' });
 export const getCurrentUser = () => request('/auth/me');
 
-// note related requests
-export async function listNotes() {
-  return (await request('/notes')).notes;
+// vault + folder apis
+export async function listVaults() {
+  return (await request('/vaults')).vaults;
 }
-export async function createNote(payload) {
-  return (await request('/notes', { method: 'POST', body: payload })).note;
+export async function listFolders(vaultId) {
+  return (await request(`/vaults/${vaultId}/folders`)).folders;
 }
-export async function updateNote(id, payload) {
-  return (await request(`/notes/${id}`, { method: 'PUT', body: payload })).note;
+export async function createFolder(vaultId, payload) {
+  return (await request(`/vaults/${vaultId}/folders`, { method: 'POST', body: payload })).folder;
 }
-export function deleteNote(id) {
-  return request(`/notes/${id}`, { method: 'DELETE' });
+export async function renameFolder(vaultId, folderId, name) {
+  return (await request(`/vaults/${vaultId}/folders/${folderId}`, { method: 'PUT', body: { name } })).folder;
 }
+export function moveFolder(vaultId, folderId, parentFolderId) {
+  return request(`/vaults/${vaultId}/folders/${folderId}/move`, {
+    method: 'POST',
+    body: { parentFolderId },
+  });
+}
+export function deleteFolder(vaultId, folderId) {
+  return request(`/vaults/${vaultId}/folders/${folderId}`, { method: 'DELETE' });
+}
+
+
+// note apis
+export async function listNotes(vaultId) {
+  return (await request(`/vaults/${vaultId}/notes`)).notes;
+}
+export async function createNote(vaultId, payload) {
+  return (await request(`/vaults/${vaultId}/notes`, { method: 'POST', body: payload })).note;
+}
+export async function updateNote(vaultId, id, payload) {
+  return (await request(`/vaults/${vaultId}/notes/${id}`, { method: 'PUT', body: payload })).note;
+}
+export function moveNote(vaultId, id, fromFolderId, toFolderId) {
+  return request(`/vaults/${vaultId}/notes/${id}/move`, {
+    method: 'POST',
+    body: { fromFolderId, toFolderId },
+  });
+}
+export function permanentlyDeleteNote(vaultId, id) {
+  return request(`/vaults/${vaultId}/notes/${id}`, { method: 'DELETE' });
+}
+
+
