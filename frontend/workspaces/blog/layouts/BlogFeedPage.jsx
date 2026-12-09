@@ -1,70 +1,72 @@
-import { useMemo, useState } from 'react';
-import { searchPosts } from './SearchStrategy.js';
-import './BlogFeedPage.css';
+// The API stores the full post body. The card shows a short teaser, so strip
+// Markdown headings and markers, then cut at a word boundary.
+function excerptFor(post) {
+  if (post.excerpt) return post.excerpt;
+  const text = (post.content ?? "")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/[*_`>#-]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (text.length <= 160) return text;
+  return `${text.slice(0, 160).replace(/\s+\S*$/, "")}…`;
+}
 
-export default function BlogFeedPage({ posts, onSelectPost }) {
-  if (!Array.isArray(posts) || typeof onSelectPost !== 'function') {
-    throw new TypeError('BlogFeedPage requires posts and an onSelectPost handler.');
+function formatDate(value) {
+  if (!value) return "";
+  const date = new Date(value.length === 10 ? `${value}T00:00:00` : value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+// The feed list. Tabs, search, and the save prompt live in BlogWorkspace.
+export default function BlogFeedPage({ posts, bookmarkedIds, onRequestSave }) {
+  if (!Array.isArray(posts)) {
+    throw new TypeError("BlogFeedPage requires a posts array.");
   }
 
-  const [query, setQuery] = useState('');
-  const [strategy, setStrategy] = useState('text');
-  const visiblePosts = useMemo(
-    () => searchPosts(posts, query, strategy),
-    [posts, query, strategy],
-  );
+  if (posts.length === 0) {
+    return <p className="blog-feed__empty">No posts match this filter.</p>;
+  }
 
   return (
-    <section className="blog-feed" aria-labelledby="blog-feed-title">
-      <header className="blog-feed__header">
-        <div>
-          <p className="blog-feed__eyebrow">Andesite</p>
-          <h1 id="blog-feed-title">Published posts</h1>
-        </div>
-        <div className="blog-feed__search" role="search" aria-label="Search posts">
-          <label>
-            <span>Search by</span>
-            <select value={strategy} onChange={(event) => setStrategy(event.target.value)}>
-              <option value="text">Text</option>
-              <option value="tag">Tag</option>
-              <option value="author">Author</option>
-            </select>
-          </label>
-          <label>
-            <span>Query</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search published posts"
-            />
-          </label>
-        </div>
-      </header>
+    <ul className="blog-feed__list">
+      {posts.map((post) => {
+        const bookmarked = bookmarkedIds?.has(post.id) ?? false;
+        return (
+          <li key={post.id}>
+            <article className="blog-card">
+              <div className="blog-card__body">
+                <h2 className="blog-card__title">
+                  {post.title}{" "}
+                  <span className="blog-card__author">
+                    by <span className="blog-card__author-name">{post.author}</span>
+                  </span>
+                </h2>
+                <p className="blog-card__excerpt">{excerptFor(post)}</p>
+                <p className="blog-card__date">
+                  <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+                  <span className="blog-card__category">{post.category}</span>
+                </p>
+              </div>
 
-      {visiblePosts.length === 0 ? (
-        <p className="blog-feed__empty">No published posts match this search.</p>
-      ) : (
-        <ul className="blog-feed__list">
-          {visiblePosts.map((post) => (
-            <li key={post.id}>
               <button
-                className="blog-feed__post"
                 type="button"
-                onClick={() => onSelectPost(post.id)}
+                className={`blog-bookmark${bookmarked ? " is-saved" : ""}`}
+                aria-pressed={bookmarked}
+                aria-label={`Save “${post.title}”`}
+                title="Save / bookmark"
+                onClick={() => onRequestSave(post)}
               >
-                <span className="blog-feed__post-title">{post.title}</span>
-                <span className="blog-feed__post-meta">
-                  {post.author_name ?? post.author ?? 'Author'}
-                  {post.published_at
-                    ? ` · ${new Date(post.published_at).toLocaleDateString()}`
-                    : ''}
-                </span>
+                <span className="blog-bookmark__dot" />
               </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+            </article>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

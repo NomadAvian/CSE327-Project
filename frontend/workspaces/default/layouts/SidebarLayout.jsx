@@ -34,6 +34,7 @@ export default function SidebarLayout({
   onOpenNote,
   onOpenContextMenu,
   onCreateNote,
+  onOpenBlog,
   onSignOut,
   onOpenSettings,
   loading,
@@ -138,6 +139,7 @@ export default function SidebarLayout({
             className="workspace-icon-button"
             aria-label="Remote note and blog explorer"
             title="Remote note and blog explorer"
+            onClick={onOpenBlog}
           >
             <Icon name="globe" />
           </button>

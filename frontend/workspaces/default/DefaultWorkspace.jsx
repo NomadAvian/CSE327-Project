@@ -134,6 +134,7 @@ export default function DefaultWorkspace() {
         onOpenNote={workspace.openNote}
         onOpenContextMenu={openContextMenu}
         onCreateNote={() => workspace.createNote(workspace.rootFolderId)}
+        onOpenBlog={() => window.location.assign("/blog")}
         onSignOut={workspace.signOut}
         onOpenSettings={() => setSettingsOpen(true)}
         loading={workspace.loading}

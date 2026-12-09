@@ -71,4 +71,16 @@ export function emptyTrash(vaultId) {
   return request(`/vaults/${vaultId}/trash`, { method: 'DELETE' });
 }
 
+// blog apis
+export async function listPosts() {
+  const { posts } = await request('/blog/posts');
+  return posts.map((post) => ({
+    ...post,
+    publishedAt: post.published_at,
+  }));
+}
+export function toggleBookmark(postId) {
+  return request(`/blog/posts/${postId}/bookmark`, { method: 'POST' });
+}
+
 

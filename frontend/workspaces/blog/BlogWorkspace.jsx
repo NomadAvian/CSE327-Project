@@ -1,0 +1,216 @@
+import { useEffect, useMemo, useState } from "react";
+import BlogFeedPage from "./layouts/BlogFeedPage.jsx";
+import SavePrompt from "./layouts/SavePrompt.jsx";
+import { searchPosts } from "../../../backend/search/SearchStrategy.js";
+import { listPosts, listVaults, toggleBookmark } from "../../api.js";
+import "./layouts/BlogFeedPage.css";
+
+const TABS = [
+  { id: "feed", label: "Feed" },
+  { id: "followed", label: "Followed People" },
+  { id: "bookmarked", label: "Bookmarked" },
+];
+
+// Note / Blog Explorer — reached from the globe icon in the vault sidebar.
+export default function BlogWorkspace() {
+  const [posts, setPosts] = useState([]);
+  const [vaults, setVaults] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [tab, setTab] = useState("feed");
+  const [query, setQuery] = useState("");
+  const [searchMode, setSearchMode] = useState("title");
+  const [category, setCategory] = useState(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [bookmarkedIds, setBookmarkedIds] = useState(() => new Set());
+  const [pendingPost, setPendingPost] = useState(null);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      try {
+        const [postList, vaultList] = await Promise.all([listPosts(), listVaults()]);
+        if (cancelled) return;
+        setPosts(postList);
+        setVaults(vaultList);
+        setBookmarkedIds(
+          new Set(postList.filter((post) => post.bookmarked).map((post) => post.id)),
+        );
+      } catch (err) {
+        if (cancelled) return;
+        if (err.status === 401) {
+          window.location.replace("/login");
+          return;
+        }
+        setError(err.message);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    load();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!message) return undefined;
+    const timer = setTimeout(() => setMessage(""), 3200);
+    return () => clearTimeout(timer);
+  }, [message]);
+
+  const categories = useMemo(
+    () => [...new Set(posts.map((post) => post.category).filter(Boolean))],
+    [posts],
+  );
+
+  const visiblePosts = useMemo(() => {
+    let list = posts;
+    if (tab === "followed") list = list.filter((post) => post.followed);
+    if (tab === "bookmarked") list = list.filter((post) => bookmarkedIds.has(post.id));
+    if (category) list = searchPosts(list, category, "category");
+    return searchPosts(list, query, searchMode);
+  }, [posts, tab, category, query, searchMode, bookmarkedIds]);
+
+  async function savePost(vaultId) {
+    if (!pendingPost) return null;
+    const vault = vaults.find((item) => item.id === vaultId);
+    const post = pendingPost;
+    try {
+      const { bookmarked } = await toggleBookmark(post.id);
+      setBookmarkedIds((current) => {
+        const next = new Set(current);
+        if (bookmarked) next.add(post.id);
+        else next.delete(post.id);
+        return next;
+      });
+      setMessage(bookmarked ? `Saved to ${vault?.name ?? "vault"}` : "Bookmark removed");
+    } catch (err) {
+      setMessage(err.message);
+    } finally {
+      setPendingPost(null);
+    }
+    return null;
+  }
+
+  return (
+    <div className="blog-shell">
+      <header className="blog-topbar">
+        <button
+          type="button"
+          className="blog-back"
+          aria-label="Back to notes"
+          title="Back to notes"
+          onClick={() => window.location.assign("/workspace/default")}
+        >
+          <span aria-hidden="true">←</span>
+        </button>
+
+        <nav className="blog-tabs" role="tablist" aria-label="Filter notes by">
+          {TABS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              className={`blog-tab${tab === item.id ? " is-active" : ""}`}
+              onClick={() => setTab(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <p className="blog-topbar__caption">Note / Blog Explorer</p>
+      </header>
+
+      <div className="blog-body">
+        <main className="blog-feed" aria-live="polite">
+          {loading && <p className="blog-feed__empty">Loading posts…</p>}
+          {!loading && error && <p className="blog-feed__empty">{error}</p>}
+          {!loading && !error && (
+            <BlogFeedPage
+              posts={visiblePosts}
+              bookmarkedIds={bookmarkedIds}
+              onRequestSave={setPendingPost}
+            />
+          )}
+        </main>
+
+        <aside className="blog-rail" aria-label="Search and categories">
+          <div className="blog-search">
+            <button
+              type="button"
+              className={`blog-search__toggle${searchOpen ? " is-active" : ""}`}
+              aria-expanded={searchOpen}
+              onClick={() => setSearchOpen((open) => !open)}
+            >
+              Search
+            </button>
+            {searchOpen && (
+              <>
+                <label className="blog-search__mode">
+                  <span className="visually-hidden">Search by</span>
+                  <select
+                    value={searchMode}
+                    onChange={(event) => setSearchMode(event.target.value)}
+                  >
+                    <option value="title">Title</option>
+                    <option value="author">Author</option>
+                    <option value="category">Category</option>
+                    <option value="tag">Tag</option>
+                  </select>
+                </label>
+                <input
+                  type="search"
+                  className="blog-search__input"
+                  placeholder={
+                    searchMode === "tag" ? "Search tags (comma = any)" : "Search posts"
+                  }
+                  aria-label="Search posts"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  autoFocus
+                />
+              </>
+            )}
+          </div>
+
+          {categories.length > 0 && (
+            <section className="blog-categories" aria-labelledby="blog-categories-title">
+              <h2 id="blog-categories-title">Category</h2>
+              <ul>
+                {categories.map((name) => (
+                  <li key={name}>
+                    <button
+                      type="button"
+                      className={`blog-category${category === name ? " is-active" : ""}`}
+                      aria-pressed={category === name}
+                      onClick={() => setCategory((current) => (current === name ? null : name))}
+                    >
+                      {name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </aside>
+      </div>
+
+      <p className="blog-toast" role="status">{message}</p>
+
+      {pendingPost && vaults.length > 0 && (
+        <SavePrompt
+          post={pendingPost}
+          vaults={vaults}
+          bookmarked={bookmarkedIds.has(pendingPost.id)}
+          onSave={savePost}
+          onClose={() => setPendingPost(null)}
+        />
+      )}
+    </div>
+  );
+}
