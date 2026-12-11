@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getProfile, logOut } from "../../api.js";
+import { getProfile, logOut, toggleFollow } from "../../api.js";
 import placeholderAvatar from "../../assets/profile-placeholder.png";
 import "./ProfilePage.css";
 
@@ -12,6 +12,8 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [followError, setFollowError] = useState("");
+  const [followBusy, setFollowBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -43,6 +45,24 @@ export default function ProfilePage() {
   function browseNotes() {
     if (!profile) return;
     window.location.assign(`/blog?author=${encodeURIComponent(profile.username)}`);
+  }
+
+  async function toggleFollowPerson() {
+    if (!profile || followBusy) return;
+    setFollowBusy(true);
+    setFollowError("");
+    try {
+      const { following } = await toggleFollow(profile.id);
+      setProfile((current) => ({
+        ...current,
+        following,
+        followers: Math.max(0, current.followers + (following ? 1 : -1)),
+      }));
+    } catch (err) {
+      setFollowError(err.message);
+    } finally {
+      setFollowBusy(false);
+    }
   }
 
   async function signOut() {
@@ -118,9 +138,20 @@ export default function ProfilePage() {
 
         <div className="profile-actions">
           {!profile.isSelf && (
-            <button type="button" className="profile-browse" onClick={browseNotes}>
-              Browse Notes
-            </button>
+            <>
+              <button type="button" className="profile-browse" onClick={browseNotes}>
+                Browse Notes
+              </button>
+              <button
+                type="button"
+                className={`profile-follow${profile.following ? " is-following" : ""}`}
+                aria-pressed={profile.following}
+                disabled={followBusy}
+                onClick={toggleFollowPerson}
+              >
+                {profile.following ? "Following" : "Follow"}
+              </button>
+            </>
           )}
           {profile.isSelf && (
             <button type="button" className="profile-signout" onClick={signOut}>
@@ -128,6 +159,9 @@ export default function ProfilePage() {
             </button>
           )}
         </div>
+        {followError && (
+          <p className="profile-action-error" role="alert">{followError}</p>
+        )}
       </section>
     </main>
   );

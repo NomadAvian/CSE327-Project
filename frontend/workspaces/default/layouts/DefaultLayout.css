@@ -163,14 +163,16 @@
   background: var(--ed-border);
 }
 
-.vault-menu .vault-menu-create {
+.vault-menu .vault-menu-create,
+.vault-menu .vault-menu-rename {
   display: flex;
   align-items: center;
   gap: 8px;
   color: var(--ed-accent);
 }
 
-.vault-menu-create .workspace-icon {
+.vault-menu-create .workspace-icon,
+.vault-menu-rename .workspace-icon {
   width: 14px;
   height: 14px;
 }
@@ -340,7 +342,42 @@
 
 
 .editor-toolbar {
+  align-items: center;
   justify-content: flex-end;
+}
+
+.editor-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+}
+
+.editor-toolbar-left .editor-save-status {
+  margin-right: 0;
+}
+
+.editor-remote-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid #3b5b7a;
+  border-radius: 999px;
+  background: #61afef1a;
+  color: var(--ed-accent);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.editor-remote-badge::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
 }
 
 .editor-toolbar .toolbar-share {

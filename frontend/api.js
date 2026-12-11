@@ -31,6 +31,9 @@ export async function listVaults() {
 export async function createVault(name) {
   return (await request('/vaults', { method: 'POST', body: { name } })).vault;
 }
+export async function renameVault(vaultId, name) {
+  return (await request(`/vaults/${vaultId}`, { method: 'PUT', body: { name } })).vault;
+}
 export async function listFolders(vaultId) {
   return (await request(`/vaults/${vaultId}/folders`)).folders;
 }
@@ -82,11 +85,17 @@ export async function listPosts() {
     publishedAt: post.published_at,
   }));
 }
-export function toggleBookmark(postId) {
-  return request(`/blog/posts/${postId}/bookmark`, { method: 'POST' });
+export function toggleBookmark(postId, vaultId = null) {
+  return request(`/blog/posts/${postId}/bookmark`, {
+    method: 'POST',
+    body: vaultId == null ? {} : { vaultId },
+  });
 }
 export async function getProfile(id = 'me') {
   return (await request(`/blog/profile/${id}`)).profile;
+}
+export function toggleFollow(authorId) {
+  return request(`/blog/authors/${authorId}/follow`, { method: 'POST' });
 }
 export async function listFollowing() {
   return (await request('/blog/following')).following;

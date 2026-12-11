@@ -1,7 +1,14 @@
 import { getPool } from '../src/config/db.js';
+import { NoteService } from './note-service.js';
 
 // mysql2 returns JSON columns as arrays. This also accepts a raw JSON string
 // or a comma-separated string, so the API stays tolerant of older rows.
+function httpError(message, status = 400) {
+  const error = new Error(message);
+  error.status = status;
+  return error;
+}
+
 function parseTags(value) {
   if (Array.isArray(value)) return value.map(String).filter(Boolean);
   if (typeof value !== 'string' || !value.trim()) return [];
@@ -86,11 +93,41 @@ export const BlogService = {
     // TODO: DELETE from blog_comments (moderator or owner only)
   },
 
-  async toggleFollow(targetUserId) {
-    // TODO: insert or delete from user_follows
+  async toggleFollow(targetUserId, followerId) {
+    if (!/^\d+$/.test(String(targetUserId))) throw httpError('User not found.', 404);
+
+    const target = Number(targetUserId);
+    const me = Number(followerId);
+    if (target === me) throw httpError('You cannot follow yourself.');
+
+    const [users] = await getPool().execute(
+      'SELECT id FROM users WHERE id = ? LIMIT 1',
+      [target],
+    );
+    if (!users[0]) throw httpError('User not found.', 404);
+
+    const [existing] = await getPool().execute(
+      'SELECT 1 FROM follows WHERE follower_id = ? AND author_id = ?',
+      [me, target],
+    );
+
+    if (existing.length > 0) {
+      await getPool().execute(
+        'DELETE FROM follows WHERE follower_id = ? AND author_id = ?',
+        [me, target],
+      );
+      return { following: false };
+    }
+
+    await getPool().execute(
+      'INSERT IGNORE INTO follows (follower_id, author_id) VALUES (?, ?)',
+      [me, target],
+    );
+    return { following: true };
   },
 
-  async toggleBookmark(userId, postId) {
+  async toggleBookmark(userId, postId, vaultId = null) {
+    if (!/^\d+$/.test(String(postId))) return null;
     const pool = getPool();
     const [existing] = await pool.execute(
       'SELECT 1 FROM bookmarks WHERE user_id = ? AND post_id = ?',
@@ -102,16 +139,40 @@ export const BlogService = {
         userId,
         postId,
       ]);
+      await NoteService.removeBookmarkNote(userId, postId);
       return { bookmarked: false };
     }
-    const [post] = await pool.execute('SELECT 1 FROM blog_posts WHERE id = ?', [postId]);
+
+    const [post] = await pool.execute(
+      "SELECT id FROM blog_posts WHERE id = ? AND status = 'published'",
+      [postId],
+    );
     if (post.length === 0) return null;
 
-    await pool.execute('INSERT INTO bookmarks (user_id, post_id) VALUES (?, ?)', [
-      userId,
-      postId,
-    ]);
-    return { bookmarked: true };
+    // Use the vault chosen in the save prompt, or the first vault.
+    let targetVaultId = vaultId;
+    if (targetVaultId == null || !/^\d+$/.test(String(targetVaultId))) {
+      const [vaults] = await pool.execute(
+        'SELECT id FROM vaults WHERE owner_id = ? ORDER BY id LIMIT 1',
+        [userId],
+      );
+      if (!vaults[0]) return null;
+      targetVaultId = vaults[0].id;
+    }
+
+    const note = await NoteService.ensureBookmarkNote(userId, targetVaultId, postId);
+    try {
+      await pool.execute('INSERT IGNORE INTO bookmarks (user_id, post_id) VALUES (?, ?)', [
+        userId,
+        postId,
+      ]);
+    } catch (error) {
+      // Keep the bookmark table and the vault note consistent.
+      await NoteService.removeBookmarkNote(userId, postId);
+      throw error;
+    }
+
+    return { bookmarked: true, note };
   },
 
   async listFollowing(userId) {
@@ -130,6 +191,10 @@ export const BlogService = {
     const [rows] = await getPool().execute(
       `SELECT u.id, u.username, u.email, u.created_at,
               (SELECT COUNT(*) FROM follows f WHERE f.author_id = u.id) AS followers,
+              EXISTS(
+                SELECT 1 FROM follows f2
+                WHERE f2.follower_id = ? AND f2.author_id = u.id
+              ) AS following,
               (SELECT COUNT(DISTINCT b.user_id)
                  FROM bookmarks b
                  JOIN blog_posts p ON p.id = b.post_id
@@ -138,7 +203,7 @@ export const BlogService = {
                 WHERE p.author_id = u.id AND p.status = 'published') AS posts
        FROM users u
        WHERE u.id = ?`,
-      [userId],
+      [viewerId ?? 0, userId],
     );
 
     const row = rows[0];
@@ -152,6 +217,7 @@ export const BlogService = {
       followers: Number(row.followers),
       saves: Number(row.saves),
       posts: Number(row.posts),
+      following: Boolean(row.following),
       isSelf,
     };
   },

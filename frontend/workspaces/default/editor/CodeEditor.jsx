@@ -18,6 +18,7 @@ export default function CodeEditor({
   saveStatus = "idle",
   defaultViewMode = "split",
   editorFontSize = 14,
+  sourcePostId = null,
 }) {
   const [mode, setMode] = useState(defaultViewMode);
 
@@ -47,9 +48,19 @@ export default function CodeEditor({
       }}
     >
       <div className="editor-toolbar" role="group" aria-label="Note view mode">
-        {SAVE_LABELS[saveStatus] && (
-          <span className="editor-save-status" role="status">{SAVE_LABELS[saveStatus]}</span>
-        )}
+        <div className="editor-toolbar-left">
+          {sourcePostId && (
+            <span
+              className="editor-remote-badge"
+              title={`Linked to blog post #${sourcePostId}. Changes can sync from the original.`}
+            >
+              Remote
+            </span>
+          )}
+          {SAVE_LABELS[saveStatus] && (
+            <span className="editor-save-status" role="status">{SAVE_LABELS[saveStatus]}</span>
+          )}
+        </div>
         {VIEW_MODES.map(({ id, label }) => (
           <button
             key={id}

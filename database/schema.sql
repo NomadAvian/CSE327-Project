@@ -45,6 +45,7 @@ CREATE TABLE notes (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   vault_id BIGINT UNSIGNED NOT NULL,
   folder_id BIGINT UNSIGNED NOT NULL,
+  source_post_id BIGINT UNSIGNED NULL,
   title VARCHAR(255) NOT NULL DEFAULT 'Untitled',
   content MEDIUMTEXT NOT NULL,
   format ENUM('markdown', 'plaintext', 'html') NOT NULL DEFAULT 'markdown',
@@ -52,6 +53,7 @@ CREATE TABLE notes (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY notes_vault_id (vault_id, id),
+  UNIQUE KEY notes_vault_source_post (vault_id, source_post_id),
   INDEX notes_vault_folder_updated (vault_id, folder_id, updated_at),
   CONSTRAINT notes_folder_fk FOREIGN KEY (vault_id, folder_id)
     REFERENCES folders(vault_id, id)
@@ -96,6 +98,10 @@ CREATE TABLE blog_posts (
   CONSTRAINT posts_author_fk FOREIGN KEY (author_id) REFERENCES users(id),
   CONSTRAINT posts_source_note_fk FOREIGN KEY (source_note_id) REFERENCES notes(id) ON DELETE SET NULL
 );
+
+ALTER TABLE notes
+  ADD CONSTRAINT notes_source_post_fk FOREIGN KEY (source_post_id)
+    REFERENCES blog_posts(id) ON DELETE CASCADE;
 
 CREATE TABLE comments (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,

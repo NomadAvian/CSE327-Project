@@ -137,6 +137,10 @@ export default function DefaultWorkspace() {
           setVaultMenuOpen(false);
           workspace.createVault();
         }}
+        onRenameVault={() => {
+          setVaultMenuOpen(false);
+          workspace.renameVault();
+        }}
         notes={workspace.notes}
         folders={workspace.folders}
         rootFolderId={workspace.rootFolderId}

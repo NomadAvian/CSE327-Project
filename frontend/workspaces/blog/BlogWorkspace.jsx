@@ -90,17 +90,21 @@ export default function BlogWorkspace() {
 
   async function savePost(vaultId) {
     if (!pendingPost) return null;
-    const vault = vaults.find((item) => item.id === vaultId);
+    const vault = vaults.find((item) => String(item.id) === String(vaultId));
     const post = pendingPost;
     try {
-      const { bookmarked } = await toggleBookmark(post.id);
+      const { bookmarked, note } = await toggleBookmark(post.id, vaultId);
       setBookmarkedIds((current) => {
         const next = new Set(current);
         if (bookmarked) next.add(post.id);
         else next.delete(post.id);
         return next;
       });
-      setMessage(bookmarked ? `Saved to ${vault?.name ?? "vault"}` : "Bookmark removed");
+      setMessage(
+        bookmarked
+          ? `Saved to ${vault?.name ?? "vault"} → ${note?.folder_name ?? "Bookmarked"}`
+          : "Bookmark removed",
+      );
     } catch (err) {
       setMessage(err.message);
     } finally {

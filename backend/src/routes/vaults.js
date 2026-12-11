@@ -15,6 +15,16 @@ vaultsRouter.post('/', async (request, response) => {
   response.status(201).json({ vault });
 });
 
+vaultsRouter.put('/:vaultId', async (request, response) => {
+  const vault = await NoteService.renameVault(
+    request.user.id,
+    request.params.vaultId,
+    request.body?.name,
+  );
+  if (!vault) return response.status(404).json({ error: 'Vault not found.' });
+  response.json({ vault });
+});
+
 vaultsRouter.get('/:vaultId/folders', async (request, response) => {
   const folders = await NoteService.listFolders(request.user.id, request.params.vaultId);
   if (!folders) return response.status(404).json({ error: 'Vault not found.' });

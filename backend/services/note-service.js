@@ -1,7 +1,19 @@
 import { getPool } from '../src/config/db.js';
 
 const formats = new Set(['markdown', 'plaintext', 'html']);
-const fields = 'n.id, n.vault_id, n.folder_id, n.title, n.content, n.format, n.tags, n.created_at, n.updated_at, f.name AS folder_name, f.kind AS folder_kind';
+const fields = 'n.id, n.vault_id, n.folder_id, n.source_post_id, n.title, n.content, n.format, n.tags, n.created_at, n.updated_at, f.name AS folder_name, f.kind AS folder_kind';
+
+function tagList(value) {
+  if (Array.isArray(value)) return value.map(String);
+  if (typeof value !== 'string' || !value.trim()) return [];
+
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return value.split(',').map((tag) => tag.trim()).filter(Boolean);
+  }
+}
 
 function inputError(message, status = 400) {
   const error = new Error(message);
@@ -107,6 +119,25 @@ export const NoteService = {
     } finally {
       connection.release();
     }
+  },
+
+  async renameVault(ownerId, vaultId, name) {
+    if (typeof name !== 'string' || !name.trim() || name.trim().length > 255) {
+      throw inputError('Vault name must be between 1 and 255 characters');
+    }
+    if (!await findOwnedVault(vaultId, ownerId)) return null;
+
+    try {
+      await getPool().execute(
+        'UPDATE vaults SET name = ? WHERE id = ? AND owner_id = ?',
+        [name.trim(), vaultId, ownerId],
+      );
+    } catch (error) {
+      if (error.code === 'ER_DUP_ENTRY') throw inputError('A vault with that name already exists', 409);
+      throw error;
+    }
+
+    return { id: Number(vaultId), name: name.trim() };
   },
 
   async listFolders(ownerId, vaultId) {
@@ -246,6 +277,83 @@ export const NoteService = {
       [note.title, note.content, note.format, JSON.stringify(note.tags), vaultId, noteId],
     );
     return findNote(vaultId, noteId);
+  },
+
+  // Bookmarking a blog post puts a linked copy in Root/Bookmarked. The note
+  // keeps source_post_id, so the editor can mark it as remote and a later
+  // observer can sync edits from the original post.
+  async ensureBookmarkNote(ownerId, vaultId, postId) {
+    if (!validId(postId)) throw inputError('Post not found', 404);
+    if (!await findOwnedVault(vaultId, ownerId)) throw inputError('Vault not found', 404);
+
+    const [postRows] = await getPool().execute(
+      "SELECT id, title, content, format, tags FROM blog_posts WHERE id = ? AND status = 'published'",
+      [postId],
+    );
+    const post = postRows[0];
+    if (!post) throw inputError('Post not found', 404);
+
+    const [rootRows] = await getPool().execute(
+      "SELECT id FROM folders WHERE vault_id = ? AND kind = 'root'",
+      [vaultId],
+    );
+    const root = rootRows[0];
+    if (!root) throw inputError('Vault is missing its Root folder', 409);
+
+    const [existingFolders] = await getPool().execute(
+      "SELECT id, parent_folder_id FROM folders WHERE vault_id = ? AND name = 'Bookmarked' AND kind = 'normal'",
+      [vaultId],
+    );
+    let folder = existingFolders[0];
+    if (!folder) {
+      const [created] = await getPool().execute(
+        `INSERT INTO folders (vault_id, parent_folder_id, parent_folder_kind, name, kind)
+         VALUES (?, ?, 'root', 'Bookmarked', 'normal')`,
+        [vaultId, root.id],
+      );
+      folder = { id: created.insertId, parent_folder_id: root.id };
+    } else if (String(folder.parent_folder_id) !== String(root.id)) {
+      // Keep the bookmark folder under Root even if it was moved elsewhere.
+      await getPool().execute(
+        `UPDATE folders SET parent_folder_id = ?, parent_folder_kind = 'root'
+         WHERE vault_id = ? AND id = ?`,
+        [root.id, vaultId, folder.id],
+      );
+    }
+
+    const tags = JSON.stringify(tagList(post.tags));
+    const [notes] = await getPool().execute(
+      'SELECT id FROM notes WHERE vault_id = ? AND source_post_id = ?',
+      [vaultId, postId],
+    );
+
+    if (notes[0]) {
+      // Re-bookmarking an existing post refreshes the copy.
+      await getPool().execute(
+        `UPDATE notes SET folder_id = ?, title = ?, content = ?, format = ?, tags = ?
+         WHERE vault_id = ? AND id = ?`,
+        [folder.id, post.title, post.content, post.format, tags, vaultId, notes[0].id],
+      );
+      return findNote(vaultId, notes[0].id);
+    }
+
+    const [created] = await getPool().execute(
+      `INSERT INTO notes (vault_id, folder_id, source_post_id, title, content, format, tags)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [vaultId, folder.id, post.id, post.title, post.content, post.format, tags],
+    );
+    return findNote(vaultId, created.insertId);
+  },
+
+  // Removing the bookmark removes its linked note from any of the user's vaults.
+  async removeBookmarkNote(ownerId, postId) {
+    if (!validId(postId)) return 0;
+    const [result] = await getPool().execute(
+      `DELETE n FROM notes n JOIN vaults v ON v.id = n.vault_id
+       WHERE n.source_post_id = ? AND v.owner_id = ?`,
+      [postId, ownerId],
+    );
+    return result.affectedRows;
   },
 
   async moveNote(ownerId, vaultId, noteId, { fromFolderId, toFolderId } = {}) {

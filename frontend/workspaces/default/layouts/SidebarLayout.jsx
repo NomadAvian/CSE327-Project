@@ -6,6 +6,7 @@ import folderIcon from "../../../assets/icons/folder.svg";
 import noteIcon from "../../../assets/icons/note.svg";
 import plusIcon from "../../../assets/icons/plus.svg";
 import chevronIcon from "../../../assets/icons/chevron.svg";
+import pencilIcon from "../../../assets/icons/pencil.svg";
 
 const icons = {
   globe: globeIcon,
@@ -15,6 +16,7 @@ const icons = {
   note: noteIcon,
   plus: plusIcon,
   chevron: chevronIcon,
+  pencil: pencilIcon,
 };
 
 function Icon({ name }) {
@@ -31,6 +33,7 @@ export default function SidebarLayout({
   onToggleVaultMenu,
   onSelectVault,
   onCreateVault,
+  onRenameVault,
   notes,
   folders,
   rootFolderId,
@@ -170,6 +173,10 @@ export default function SidebarLayout({
               <button type="button" role="menuitem" className="vault-menu-create" onClick={onCreateVault}>
                 <Icon name="plus" />
                 <span>Create Vault</span>
+              </button>
+              <button type="button" role="menuitem" className="vault-menu-rename" onClick={onRenameVault}>
+                <Icon name="pencil" />
+                <span>Rename Vault</span>
               </button>
             </div>
           )}

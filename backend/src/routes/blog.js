@@ -8,8 +8,22 @@ blogRouter.use(requireAuth);
 // save or remove a bookmark for the current user
 blogRouter.post('/posts/:id/bookmark', async (request, response, next) => {
   try {
-    const result = await BlogService.toggleBookmark(request.user.id, request.params.id);
+    const result = await BlogService.toggleBookmark(
+      request.user.id,
+      request.params.id,
+      request.body?.vaultId ?? null,
+    );
     if (!result) return response.status(404).json({ error: 'Post not found.' });
+    response.json(result);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// follow or unfollow an author
+blogRouter.post('/authors/:id/follow', async (request, response, next) => {
+  try {
+    const result = await BlogService.toggleFollow(request.params.id, request.user.id);
     response.json(result);
   } catch (error) {
     next(error);

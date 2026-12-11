@@ -13,6 +13,7 @@ import {
   moveNote as moveNoteRequest,
   permanentlyDeleteNote,
   renameFolder as renameFolderRequest,
+  renameVault as renameVaultRequest,
   updateNote as updateNoteRequest,
 } from "../../api.js";
 import {
@@ -371,6 +372,20 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     }
   }
 
+  async function renameVault() {
+    const name = window.prompt("Rename vault", vaultName)?.trim();
+    if (!name || name === vaultName) return;
+    try {
+      const vault = await renameVaultRequest(vaultId, name);
+      setVaults((current) => current.map((item) => (
+        String(item.id) === String(vault.id) ? { ...item, name: vault.name } : item
+      )));
+      setVaultName(vault.name);
+    } catch (err) {
+      reportError(err);
+    }
+  }
+
   // ---------- session ----------
 
   async function signOut() {
@@ -412,6 +427,7 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     updateNoteContent,
     switchVault,
     createVault,
+    renameVault,
     signOut,
   };
 }
