@@ -25,16 +25,9 @@ function noteValues(body, existing = {}) {
   return { title, content, format, tags };
 }
 
-function parseTags(value) {
-  if (Array.isArray(value)) return value.map(String);
-  if (typeof value !== 'string' || !value.trim()) return [];
-  try {
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed.map(String) : [];
-  } catch {
-    return value.split(',').map((tag) => tag.trim()).filter(Boolean);
-  }
-}
+// TODO
+// function parseTags(value) {
+// }
 
 export const NoteService = {
   async listNotes(ownerId, vaultId) {
@@ -118,8 +111,7 @@ export const NoteService = {
     return result.affectedRows;
   },
 
-  // Creates or refreshes the note copy for a remote blog post. It deliberately
-  // does not query blog_posts; BookmarkService provides the post payload.
+  // creates or refreshes the note copy for a remote blog post. BookmarkService provides the post payload
   async saveRemotePost(ownerId, vaultId, post) {
     if (!await VaultRepository.findOwnedVault(vaultId, ownerId)) throw inputError('Vault not found', 404);
 
@@ -143,7 +135,8 @@ export const NoteService = {
       );
     }
 
-    const tags = JSON.stringify(parseTags(post.tags));
+    // parse tags here
+    // const tags = JSON.stringify(parseTags(post.tags));
     const [existingNotes] = await getPool().execute(
       'SELECT id FROM notes WHERE vault_id = ? AND source_post_id = ?',
       [vaultId, post.id],

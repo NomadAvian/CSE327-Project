@@ -12,9 +12,11 @@ import {
   logOut,
   moveNote as moveNoteRequest,
   permanentlyDeleteNote,
+  publishNote,
   renameFolder as renameFolderRequest,
   renameVault as renameVaultRequest,
   updateNote as updateNoteRequest,
+  unpublishNote as unpublishNoteRequest,
 } from "../../api.js";
 import {
   AutosaveObserver,
@@ -283,6 +285,39 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     }
   }
 
+  async function publishNoteToBlog(note, category) {
+    await savePending(note.id);
+    const post = await publishNote(vaultId, note.id, {
+      title: note.title,
+      content: note.content,
+      format: note.format,
+      tags: note.tags,
+      category,
+    });
+    subject.emit(WorkspaceEvent.NOTE_SAVED, { noteId: note.id });
+    window.location.assign('/blog');
+    return post;
+  }
+
+  async function unpublishNoteFromBlog(note) {
+    if (!window.confirm(`Remove “${note.title}” from the public blog feed? Comments will stay with the post.`)) {
+      return null;
+    }
+
+    try {
+      const post = await unpublishNoteRequest(vaultId, note.id);
+      setNotes((current) => current.map((item) => (
+        item.id === note.id
+          ? { ...item, blog_post_id: post.id, blog_post_status: post.status }
+          : item
+      )));
+      return post;
+    } catch (err) {
+      reportError(err);
+      return null;
+    }
+  }
+
   // ---------- folders ----------
 
   // Permanently delete every note the Trash folder.
@@ -425,6 +460,8 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     deleteFolder,
     clearTrash,
     updateNoteContent,
+    publishNoteToBlog,
+    unpublishNoteFromBlog,
     switchVault,
     createVault,
     renameVault,

@@ -89,6 +89,18 @@ export async function getPost(postId) {
   const { post } = await request(`/blog/posts/${postId}`);
   return { ...post, publishedAt: post.published_at };
 }
+export async function publishNote(vaultId, noteId, payload = {}) {
+  return (await request('/blog/posts/publish', {
+    method: 'POST',
+    body: { vaultId, noteId, ...payload },
+  })).post;
+}
+export async function unpublishNote(vaultId, noteId) {
+  return (await request('/blog/posts/unpublish', {
+    method: 'POST',
+    body: { vaultId, noteId },
+  })).post;
+}
 export async function listComments(postId) {
   return (await request(`/blog/posts/${postId}/comments`)).comments;
 }

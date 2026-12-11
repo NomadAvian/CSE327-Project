@@ -10,6 +10,8 @@ export default function EditorLayout({
   onCloseTab,
   onCreateNote,
   onChangeContent,
+  onPublishNote,
+  onUnpublishNote,
   saveStatus,
   defaultViewMode,
   editorFontSize,
@@ -48,6 +50,9 @@ export default function EditorLayout({
             value={activeNote.content}
             onChange={(content) => onChangeContent(activeNote.id, content)}
             saveStatus={saveStatus}
+            onPublish={() => onPublishNote?.(activeNote)}
+            onUnpublish={() => onUnpublishNote?.(activeNote)}
+            isPublished={activeNote.blog_post_status === "published"}
             defaultViewMode={defaultViewMode}
             editorFontSize={editorFontSize}
             sourcePostId={activeNote.source_post_id}

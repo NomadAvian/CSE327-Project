@@ -8,6 +8,37 @@ import { requireAuth } from './auth.js';
 export const blogRouter = Router();
 blogRouter.use(requireAuth);
 
+// publish a note owned by the current user
+blogRouter.post('/posts/publish', async (request, response, next) => {
+  try {
+    const post = await PostService.publishPost(
+      request.user.id,
+      request.body?.vaultId,
+      request.body?.noteId,
+      request.body ?? {},
+    );
+    if (!post) return response.status(404).json({ error: 'Note not found.' });
+    response.status(200).json({ post });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// remove a note-backed post from the public feed without deleting it
+blogRouter.post('/posts/unpublish', async (request, response, next) => {
+  try {
+    const post = await PostService.unpublishPost(
+      request.user.id,
+      request.body?.vaultId,
+      request.body?.noteId,
+    );
+    if (!post) return response.status(404).json({ error: 'Published post not found.' });
+    response.json({ post });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // save or remove a bookmark for the current user
 // full post view
 blogRouter.get('/posts/:id', async (request, response, next) => {
