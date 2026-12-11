@@ -58,6 +58,9 @@ export function deleteFolder(vaultId, folderId) {
 export async function listNotes(vaultId) {
   return (await request(`/vaults/${vaultId}/notes`)).notes;
 }
+export function searchNotes(vaultId, query) {
+  return request(`/vaults/${vaultId}/search?q=${encodeURIComponent(query)}`);
+}
 export async function createNote(vaultId, payload) {
   return (await request(`/vaults/${vaultId}/notes`, { method: 'POST', body: payload })).note;
 }
@@ -75,12 +78,6 @@ export function permanentlyDeleteNote(vaultId, id) {
 }
 export function emptyTrash(vaultId) {
   return request(`/vaults/${vaultId}/trash`, { method: 'DELETE' });
-}
-
-// search notes by title or tag
-export async function searchNotes(vaultId, query) {
-  const params = new URLSearchParams({ q: query });
-  return request(`/vaults/${vaultId}/search?${params}`);
 }
 
 // blog apis
@@ -133,3 +130,20 @@ export async function listFollowing() {
 }
 
 
+// notification APIs
+export async function listNotifications() {
+  const { notifications } = await request('/notifications');
+  return notifications;
+}
+
+export function markNotificationAsRead(id) {
+  return request(`/notifications/${id}/read`, {
+    method: 'PATCH',
+  });
+}
+
+export function markAllNotificationsAsRead() {
+  return request('/notifications/read-all', {
+    method: 'PATCH',
+  });
+}

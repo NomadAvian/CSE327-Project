@@ -10,6 +10,7 @@ import SidebarLayout from "./layouts/SidebarLayout.jsx";
 import SearchModal from "./layouts/SearchModal.jsx";
 import "./layouts/SearchModal.css";
 import "./layouts/DefaultLayout.css";
+import NotificationCenter from '../../components/NotificationCenter.jsx';
 
 const MIN_SIDEBAR_WIDTH = 180;
 const MAX_SIDEBAR_WIDTH = 480;
@@ -135,6 +136,8 @@ export default function DefaultWorkspace() {
       onClick={closeMenus}
       onKeyDown={(event) => { if (event.key === "Escape") setContextMenu(null); }}
     >
+      <NotificationCenter />
+      
       <SidebarLayout
         vaultName={workspace.vaultName}
         vaults={workspace.vaults}

@@ -4,6 +4,7 @@ import { getPool } from './config/db.js';
 import { authRouter } from './routes/auth.js';
 import { blogRouter } from './routes/blog.js';
 import { vaultsRouter } from './routes/vaults.js';
+import { notificationsRouter } from './routes/notifications.js';// by ashik
 
 export function createApp(){
     const app = express();
@@ -25,6 +26,8 @@ export function createApp(){
     app.use('/api/auth', authRouter);
     app.use('/api/blog', blogRouter);
     app.use('/api/vaults', vaultsRouter);
+    app.use('/api/notifications', notificationsRouter); //by ashik
+
 
     // no route 404
     app.use((_req, res) => {

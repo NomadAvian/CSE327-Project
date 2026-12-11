@@ -55,6 +55,17 @@ export default function BlogWorkspace() {
         setBookmarkedIds(
           new Set(postList.filter((post) => post.bookmarked).map((post) => post.id)),
         );
+
+        // opened from a notification: /blog?post=<id>
+        const postId = new URLSearchParams(window.location.search).get("post");
+        if (postId) {
+          try {
+            const fullPost = await getPost(postId);
+            if (!cancelled) setSelectedPost(fullPost);
+          } catch {
+            if (!cancelled) setError("That post is no longer available.");
+          }
+        }
       } catch (err) {
         if (cancelled) return;
         if (err.status === 401) {
