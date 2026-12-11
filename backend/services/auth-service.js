@@ -42,6 +42,18 @@ export const AuthService = {
     }
   },
 
+  // for session checks, the session only stores the id
+  async findById(id) {
+    const userId = Number(id);
+    if (!Number.isInteger(userId) || userId <= 0) return null;
+
+    const [rows] = await getPool().execute(
+      'SELECT id, username, email, role FROM users WHERE id = ? LIMIT 1',
+      [userId],
+    );
+    return rows[0] ?? null;
+  },
+
   async login({ email, password } = {}) {
     if (typeof email !== 'string' || !email.trim() || email.length > 254
       || typeof password !== 'string' || password.length > 1024) {

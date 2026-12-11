@@ -125,8 +125,22 @@ export default function DefaultWorkspace() {
     >
       <SidebarLayout
         vaultName={workspace.vaultName}
+        vaults={workspace.vaults}
+        activeVaultId={workspace.vaultId}
         vaultMenuOpen={vaultMenuOpen}
         onToggleVaultMenu={() => setVaultMenuOpen((open) => !open)}
+        onSelectVault={(id) => {
+          setVaultMenuOpen(false);
+          workspace.switchVault(id);
+        }}
+        onCreateVault={() => {
+          setVaultMenuOpen(false);
+          workspace.createVault();
+        }}
+        onRenameVault={() => {
+          setVaultMenuOpen(false);
+          workspace.renameVault();
+        }}
         notes={workspace.notes}
         folders={workspace.folders}
         rootFolderId={workspace.rootFolderId}
@@ -134,7 +148,8 @@ export default function DefaultWorkspace() {
         onOpenNote={workspace.openNote}
         onOpenContextMenu={openContextMenu}
         onCreateNote={() => workspace.createNote(workspace.rootFolderId)}
-        onSignOut={workspace.signOut}
+        onOpenBlog={() => window.location.assign("/blog")}
+        onOpenProfile={() => window.location.assign("/profile")}
         onOpenSettings={() => setSettingsOpen(true)}
         loading={workspace.loading}
         error={workspace.error}

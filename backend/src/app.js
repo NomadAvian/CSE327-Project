@@ -2,6 +2,7 @@
 import express from 'express';
 import { getPool } from './config/db.js';
 import { authRouter } from './routes/auth.js';
+import { blogRouter } from './routes/blog.js';
 import { vaultsRouter } from './routes/vaults.js';
 
 export function createApp(){
@@ -22,6 +23,7 @@ export function createApp(){
 
     // api routes
     app.use('/api/auth', authRouter);
+    app.use('/api/blog', blogRouter);
     app.use('/api/vaults', vaultsRouter);
 
     // no route 404

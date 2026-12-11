@@ -50,6 +50,7 @@ export default function EditorLayout({
             saveStatus={saveStatus}
             defaultViewMode={defaultViewMode}
             editorFontSize={editorFontSize}
+            sourcePostId={activeNote.source_post_id}
           />
         ) : (
           <div className="workspace-empty">

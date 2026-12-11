@@ -1,141 +1,114 @@
-// ─── Strategy Pattern: SearchStrategy ────────────────────────────────────────
-// PDF class diagram:
-//   <<interface>> SearchStrategy
-//     + search(query: String): List
-//
-//   TagSearch    implements SearchStrategy
-//   AuthorSearch implements SearchStrategy
-//   TextSearch   implements SearchStrategy
-//
-//   <<Abstract>> SearchService
-//     - strategy: SearchStrategy
-//     + set_strategy(s: SearchStrategy)
-//     + search(query: String): List
-//
-//   LocalSearch extends SearchService  → searches local notes
-//   BlogSearch  extends SearchService  → searches remote blog posts
-
-// ── <<interface>> SearchStrategy ─────────────────────────────────────────────
-
+// searches blog posts by title, author, category and tag
+// <<interface>> SearchStrategy
 export class SearchStrategy {
-  /**
-   * @param {string} query
-   * @returns {any[]}
-   */
   search(query) {
     throw new Error('search() must be implemented');
   }
 }
 
-// ── TagSearch ─────────────────────────────────────────────────────────────────
-
-export class TagSearch extends SearchStrategy {
-  /** @param {any[]} items */
+// concrete strategies
+export class TitleSearch extends SearchStrategy {
   constructor(items) {
     super();
     this._items = items;
   }
 
   search(query) {
-    const tags = query.split(',').map((t) => t.trim().toLowerCase());
-    return this._items.filter((item) =>
-      tags.some((tag) => item.tags?.map((t) => t.toLowerCase()).includes(tag)),
-    );
+    const q = query.trim().toLowerCase();
+    if (!q) return this._items;
+    return this._items.filter((item) => (item.title ?? '').toLowerCase().includes(q));
   }
 }
-
-// ── AuthorSearch ──────────────────────────────────────────────────────────────
 
 export class AuthorSearch extends SearchStrategy {
-  /** @param {any[]} items */
   constructor(items) {
     super();
     this._items = items;
   }
 
   search(query) {
-    const q = query.toLowerCase();
+    const q = query.trim().toLowerCase();
+    if (!q) return this._items;
     return this._items.filter((item) =>
-      item.author?.toLowerCase().includes(q) ||
-      item.authorId?.toLowerCase().includes(q),
+      (item.author ?? item.author_name ?? '').toLowerCase().includes(q),
     );
   }
 }
 
-// ── TextSearch ────────────────────────────────────────────────────────────────
-
-export class TextSearch extends SearchStrategy {
-  /** @param {any[]} items */
+export class CategorySearch extends SearchStrategy {
   constructor(items) {
     super();
     this._items = items;
   }
 
   search(query) {
-    const q = query.toLowerCase();
-    return this._items.filter(
-      (item) =>
-        item.title?.toLowerCase().includes(q) ||
-        item.content?.toLowerCase().includes(q),
-    );
+    const q = query.trim().toLowerCase();
+    if (!q) return this._items;
+    return this._items.filter((item) => (item.category ?? '').toLowerCase() === q);
   }
 }
 
-// ── <<Abstract>> SearchService ────────────────────────────────────────────────
+function normalizeTag(tag) {
+  return String(tag).trim().toLowerCase();
+}
 
+export class TagSearch extends SearchStrategy {
+  constructor(items) {
+    super();
+    this._items = items;
+  }
+
+  search(query) {
+    const wanted = query.split(',').map(normalizeTag).filter(Boolean);
+    if (wanted.length === 0) return this._items;
+
+    return this._items.filter((item) => {
+      const tags = (item.tags ?? []).map(normalizeTag);
+      return wanted.some((want) => tags.some((tag) => tag === want || tag.includes(want)));
+    });
+  }
+}
+//==================================================
+
+// <<abstract>> SearchService (context)
 export class SearchService {
   constructor() {
     if (new.target === SearchService) throw new Error('SearchService is abstract');
-    /** @type {SearchStrategy|null} */
     this.strategy = null;
   }
 
-  /** @param {SearchStrategy} s */
-  set_strategy(s) {
-    this.strategy = s;
+  set_strategy(strategy) {
+    this.strategy = strategy;
   }
 
-  /**
-   * @param {string} query
-   * @returns {any[]}
-   */
   search(query) {
     if (!this.strategy) throw new Error('No search strategy set');
     return this.strategy.search(query);
   }
 }
 
-// ── LocalSearch ───────────────────────────────────────────────────────────────
-
-export class LocalSearch extends SearchService {
-  /** @param {any[]} localNotes */
-  constructor(localNotes) {
-    super();
-    this._notes = localNotes;
-    this.strategy = new TextSearch(localNotes); // default strategy
-  }
-
-  search(query) {
-    return this.strategy.search(query);
-  }
-}
-
-// ── BlogSearch ────────────────────────────────────────────────────────────────
-
+// BlogSearch
 export class BlogSearch extends SearchService {
-  /** @param {any[]} remoteNotes */
-  constructor(remoteNotes) {
+  constructor(posts) {
     super();
-    this._posts = remoteNotes;
-    this.strategy = new TextSearch(remoteNotes); // default strategy
-  }
-
-  search(query) {
-    return this.strategy.search(query);
+    this.strategy = new TitleSearch(posts); // default strategy
   }
 }
 
-// ── Usage example ─────────────────────────────────────────────────────────────
-// const blogSearch = new BlogSearch(posts);
-// blogSearch.set_strategy(new AuthorSearch(posts));  // swap strategy
-// const results = blogSearch.search('toha');
+// enum
+const strategies = Object.freeze({
+  title: TitleSearch,
+  author: AuthorSearch,
+  category: CategorySearch,
+  tag: TagSearch,
+});
+
+export function searchPosts(posts, query, strategyId = 'title') {
+  const Strategy = strategies[strategyId];
+  if (!Strategy) throw new Error(`Unsupported search strategy: ${strategyId}`);
+
+  const blogSearch = new BlogSearch(posts);
+  blogSearch.set_strategy(new Strategy(posts));
+  return blogSearch.search(query);
+}
+

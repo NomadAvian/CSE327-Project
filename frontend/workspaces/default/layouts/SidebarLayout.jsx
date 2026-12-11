@@ -6,6 +6,7 @@ import folderIcon from "../../../assets/icons/folder.svg";
 import noteIcon from "../../../assets/icons/note.svg";
 import plusIcon from "../../../assets/icons/plus.svg";
 import chevronIcon from "../../../assets/icons/chevron.svg";
+import pencilIcon from "../../../assets/icons/pencil.svg";
 
 const icons = {
   globe: globeIcon,
@@ -15,6 +16,7 @@ const icons = {
   note: noteIcon,
   plus: plusIcon,
   chevron: chevronIcon,
+  pencil: pencilIcon,
 };
 
 function Icon({ name }) {
@@ -25,8 +27,13 @@ function Icon({ name }) {
 // shows the notes and folders it receives
 export default function SidebarLayout({
   vaultName,
+  vaults,
+  activeVaultId,
   vaultMenuOpen,
   onToggleVaultMenu,
+  onSelectVault,
+  onCreateVault,
+  onRenameVault,
   notes,
   folders,
   rootFolderId,
@@ -34,7 +41,8 @@ export default function SidebarLayout({
   onOpenNote,
   onOpenContextMenu,
   onCreateNote,
-  onSignOut,
+  onOpenBlog,
+  onOpenProfile,
   onOpenSettings,
   loading,
   error,
@@ -138,14 +146,37 @@ export default function SidebarLayout({
             className="workspace-icon-button"
             aria-label="Remote note and blog explorer"
             title="Remote note and blog explorer"
+            onClick={onOpenBlog}
           >
             <Icon name="globe" />
           </button>
           {vaultMenuOpen && (
             <div className="vault-menu" role="menu" aria-label="Vaults">
               <p className="vault-menu-title">Vaults</p>
-              <button type="button" role="menuitem" className="vault-menu-current" disabled>
-                {vaultName} Current
+              {vaults.map((vault) => {
+                const current = String(vault.id) === String(activeVaultId);
+                return (
+                  <button
+                    key={vault.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={current}
+                    className={`vault-menu-item${current ? " is-current" : ""}`}
+                    onClick={() => onSelectVault(vault.id)}
+                  >
+                    <span className="vault-menu-name">{vault.name}</span>
+                    {current && <span className="vault-menu-tag">Current</span>}
+                  </button>
+                );
+              })}
+              <div className="vault-menu-divider" role="separator" />
+              <button type="button" role="menuitem" className="vault-menu-create" onClick={onCreateVault}>
+                <Icon name="plus" />
+                <span>Create Vault</span>
+              </button>
+              <button type="button" role="menuitem" className="vault-menu-rename" onClick={onRenameVault}>
+                <Icon name="pencil" />
+                <span>Rename Vault</span>
               </button>
             </div>
           )}
@@ -173,7 +204,7 @@ export default function SidebarLayout({
         </div>
 
         <div className="sidebar-footer">
-          <button type="button" className="workspace-icon-button" aria-label="Sign out" title="Sign out" onClick={onSignOut}>
+          <button type="button" className="workspace-icon-button" aria-label="Profile" title="Profile" onClick={onOpenProfile}>
             <Icon name="profile" />
           </button>
           <button

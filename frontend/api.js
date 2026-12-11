@@ -28,6 +28,12 @@ export const getCurrentUser = () => request('/auth/me');
 export async function listVaults() {
   return (await request('/vaults')).vaults;
 }
+export async function createVault(name) {
+  return (await request('/vaults', { method: 'POST', body: { name } })).vault;
+}
+export async function renameVault(vaultId, name) {
+  return (await request(`/vaults/${vaultId}`, { method: 'PUT', body: { name } })).vault;
+}
 export async function listFolders(vaultId) {
   return (await request(`/vaults/${vaultId}/folders`)).folders;
 }
@@ -69,6 +75,43 @@ export function permanentlyDeleteNote(vaultId, id) {
 }
 export function emptyTrash(vaultId) {
   return request(`/vaults/${vaultId}/trash`, { method: 'DELETE' });
+}
+
+// blog apis
+export async function listPosts() {
+  const { posts } = await request('/blog/posts');
+  return posts.map((post) => ({
+    ...post,
+    publishedAt: post.published_at,
+  }));
+}
+export async function getPost(postId) {
+  const { post } = await request(`/blog/posts/${postId}`);
+  return { ...post, publishedAt: post.published_at };
+}
+export async function listComments(postId) {
+  return (await request(`/blog/posts/${postId}/comments`)).comments;
+}
+export async function createComment(postId, body) {
+  return (await request(`/blog/posts/${postId}/comments`, {
+    method: 'POST',
+    body: { body },
+  })).comment;
+}
+export function toggleBookmark(postId, vaultId = null) {
+  return request(`/blog/posts/${postId}/bookmark`, {
+    method: 'POST',
+    body: vaultId == null ? {} : { vaultId },
+  });
+}
+export async function getProfile(id = 'me') {
+  return (await request(`/blog/profile/${id}`)).profile;
+}
+export function toggleFollow(authorId) {
+  return request(`/blog/authors/${authorId}/follow`, { method: 'POST' });
+}
+export async function listFollowing() {
+  return (await request('/blog/following')).following;
 }
 
 

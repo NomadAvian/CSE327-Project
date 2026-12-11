@@ -42,6 +42,13 @@
   cursor: pointer;
 }
 
+.vault-switch span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .vault-switch:hover,
 .workspace-icon-button:hover,
 .tree-row:hover,
@@ -87,7 +94,9 @@
   top: calc(100% + 6px);
   left: 0;
   width: min(250px, calc(100vw - 24px));
+  max-height: min(320px, 60vh);
   padding: 6px;
+  overflow-y: auto;
   border: 1px solid var(--ed-border);
   border-radius: 8px;
   background: var(--ed-chrome);
@@ -116,9 +125,56 @@
   cursor: default;
 }
 
-.vault-menu .vault-menu-current {
+.vault-menu button:hover:not(:disabled) {
+  background: var(--ed-hover);
+}
+
+.vault-menu .vault-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vault-menu-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vault-menu .vault-menu-item.is-current {
   color: var(--ed-text-strong);
   background: var(--ed-raised);
+}
+
+.vault-menu-tag {
+  flex: none;
+  padding: 1px 7px;
+  border: 1px solid var(--ed-border);
+  border-radius: 999px;
+  color: var(--ed-text-muted);
+  font-size: 0.68rem;
+}
+
+.vault-menu-divider {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--ed-border);
+}
+
+.vault-menu .vault-menu-create,
+.vault-menu .vault-menu-rename {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ed-accent);
+}
+
+.vault-menu-create .workspace-icon,
+.vault-menu-rename .workspace-icon {
+  width: 14px;
+  height: 14px;
 }
 
 .sidebar-list {
@@ -286,7 +342,42 @@
 
 
 .editor-toolbar {
+  align-items: center;
   justify-content: flex-end;
+}
+
+.editor-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+}
+
+.editor-toolbar-left .editor-save-status {
+  margin-right: 0;
+}
+
+.editor-remote-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid #3b5b7a;
+  border-radius: 999px;
+  background: #61afef1a;
+  color: var(--ed-accent);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.editor-remote-badge::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
 }
 
 .editor-toolbar .toolbar-share {
