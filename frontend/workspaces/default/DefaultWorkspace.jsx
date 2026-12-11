@@ -145,7 +145,7 @@ export default function DefaultWorkspace() {
         onOpenContextMenu={openContextMenu}
         onCreateNote={() => workspace.createNote(workspace.rootFolderId)}
         onOpenBlog={() => window.location.assign("/blog")}
-        onSignOut={workspace.signOut}
+        onOpenProfile={() => window.location.assign("/profile")}
         onOpenSettings={() => setSettingsOpen(true)}
         loading={workspace.loading}
         error={workspace.error}

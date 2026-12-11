@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import BlogFeedPage from "./layouts/BlogFeedPage.jsx";
 import SavePrompt from "./layouts/SavePrompt.jsx";
 import { searchPosts } from "../../../backend/search/SearchStrategy.js";
-import { listPosts, listVaults, toggleBookmark } from "../../api.js";
+import { listFollowing, listPosts, listVaults, toggleBookmark } from "../../api.js";
 import "./layouts/BlogFeedPage.css";
 
 const TABS = [
@@ -21,12 +21,16 @@ const SEARCH_PLACEHOLDERS = {
 export default function BlogWorkspace() {
   const [posts, setPosts] = useState([]);
   const [vaults, setVaults] = useState([]);
+  const [following, setFollowing] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [initialAuthor] = useState(
+    () => new URLSearchParams(window.location.search).get("author")?.trim() ?? "",
+  );
   const [tab, setTab] = useState("feed");
-  const [query, setQuery] = useState("");
-  const [searchMode, setSearchMode] = useState("title");
+  const [query, setQuery] = useState(initialAuthor);
+  const [searchMode, setSearchMode] = useState(initialAuthor ? "author" : "title");
   const [category, setCategory] = useState(null);
   const [bookmarkedIds, setBookmarkedIds] = useState(() => new Set());
   const [pendingPost, setPendingPost] = useState(null);
@@ -37,10 +41,15 @@ export default function BlogWorkspace() {
 
     async function load() {
       try {
-        const [postList, vaultList] = await Promise.all([listPosts(), listVaults()]);
+        const [postList, vaultList, followingList] = await Promise.all([
+          listPosts(),
+          listVaults(),
+          listFollowing(),
+        ]);
         if (cancelled) return;
         setPosts(postList);
         setVaults(vaultList);
+        setFollowing(followingList);
         setBookmarkedIds(
           new Set(postList.filter((post) => post.bookmarked).map((post) => post.id)),
         );
@@ -208,7 +217,18 @@ export default function BlogWorkspace() {
 
           {categories.length > 0 && (
             <section className="blog-categories" aria-labelledby="blog-categories-title">
-              <h2 id="blog-categories-title">Category</h2>
+              <div className="blog-categories__header">
+                <h2 id="blog-categories-title">Category</h2>
+                {category && (
+                  <button
+                    type="button"
+                    className="blog-categories__clear"
+                    onClick={() => setCategory(null)}
+                  >
+                    Clear filter
+                  </button>
+                )}
+              </div>
               <ul>
                 {categories.map((name) => (
                   <li key={name}>
@@ -219,6 +239,32 @@ export default function BlogWorkspace() {
                       onClick={() => setCategory((current) => (current === name ? null : name))}
                     >
                       {name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {tab === "followed" && following.length > 0 && (
+            <section className="blog-following" aria-labelledby="blog-following-title">
+              <div className="blog-following__header">
+                <h2 id="blog-following-title">Following</h2>
+                <span className="blog-following__count">{following.length}</span>
+              </div>
+              <ul>
+                {following.map((person) => (
+                  <li key={person.id}>
+                    <button
+                      type="button"
+                      className="blog-following__item"
+                      onClick={() => {
+                        setCategory(null);
+                        setSearchMode("author");
+                        setQuery(person.username);
+                      }}
+                    >
+                      {person.username}
                     </button>
                   </li>
                 ))}

@@ -85,5 +85,11 @@ export async function listPosts() {
 export function toggleBookmark(postId) {
   return request(`/blog/posts/${postId}/bookmark`, { method: 'POST' });
 }
+export async function getProfile(id = 'me') {
+  return (await request(`/blog/profile/${id}`)).profile;
+}
+export async function listFollowing() {
+  return (await request('/blog/following')).following;
+}
 
 

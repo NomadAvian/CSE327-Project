@@ -1,6 +1,18 @@
 import { getPool } from '../src/config/db.js';
 
-// TODO: parseTags(value or raw text)
+// mysql2 returns JSON columns as arrays. This also accepts a raw JSON string
+// or a comma-separated string, so the API stays tolerant of older rows.
+function parseTags(value) {
+  if (Array.isArray(value)) return value.map(String).filter(Boolean);
+  if (typeof value !== 'string' || !value.trim()) return [];
+
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : [];
+  } catch {
+    return value.split(',').map((tag) => tag.trim()).filter(Boolean);
+  }
+}
 
 export const BlogService = {
   async listPosts(userId) {
@@ -102,9 +114,46 @@ export const BlogService = {
     return { bookmarked: true };
   },
 
-  async getProfile(userId) {
-    // TODO: fetch from blog_profiles JOIN users
-    return null;
+  async listFollowing(userId) {
+    const [rows] = await getPool().execute(
+      `SELECT u.id, u.username
+       FROM follows f
+       JOIN users u ON u.id = f.author_id
+       WHERE f.follower_id = ?
+       ORDER BY u.username`,
+      [userId],
+    );
+    return rows;
+  },
+
+  async getProfile(userId, viewerId = null) {
+    const [rows] = await getPool().execute(
+      `SELECT u.id, u.username, u.email, u.created_at,
+              (SELECT COUNT(*) FROM follows f WHERE f.author_id = u.id) AS followers,
+              (SELECT COUNT(DISTINCT b.user_id)
+                 FROM bookmarks b
+                 JOIN blog_posts p ON p.id = b.post_id
+                WHERE p.author_id = u.id) AS saves,
+              (SELECT COUNT(*) FROM blog_posts p
+                WHERE p.author_id = u.id AND p.status = 'published') AS posts
+       FROM users u
+       WHERE u.id = ?`,
+      [userId],
+    );
+
+    const row = rows[0];
+    if (!row) return null;
+
+    const isSelf = String(row.id) === String(viewerId);
+    return {
+      id: row.id,
+      username: row.username,
+      email: isSelf ? row.email : null,
+      followers: Number(row.followers),
+      saves: Number(row.saves),
+      posts: Number(row.posts),
+      isSelf,
+    };
   },
 
   async updateProfile(payload) {

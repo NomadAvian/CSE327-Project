@@ -1,3 +1,5 @@
+import bookmarkIcon from "../../../assets/icons/bookmark.svg?raw";
+
 function excerptFor(post) {
   if (post.excerpt) return post.excerpt;
   const text = (post.content ?? "")
@@ -41,7 +43,14 @@ export default function BlogFeedPage({ posts, bookmarkedIds, onRequestSave }) {
                 <h2 className="blog-card__title">
                   {post.title}{" "}
                   <span className="blog-card__author">
-                    by <span className="blog-card__author-name">{post.author}</span>
+                    by{" "}
+                    <a
+                      className="blog-card__author-name"
+                      href={`/profile/${post.author_id}`}
+                      title={`View ${post.author}'s profile`}
+                    >
+                      {post.author}
+                    </a>
                   </span>
                 </h2>
                 <p className="blog-card__excerpt">{excerptFor(post)}</p>
@@ -59,7 +68,11 @@ export default function BlogFeedPage({ posts, bookmarkedIds, onRequestSave }) {
                 title="Save / bookmark"
                 onClick={() => onRequestSave(post)}
               >
-                <span className="blog-bookmark__dot" />
+                <span
+                  className="blog-bookmark__icon"
+                  aria-hidden="true"
+                  dangerouslySetInnerHTML={{ __html: bookmarkIcon }}
+                />
               </button>
             </article>
           </li>

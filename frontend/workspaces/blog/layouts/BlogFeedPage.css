@@ -44,6 +44,8 @@
 .blog-search__clear:focus-visible,
 .blog-search__scope select:focus-visible,
 .blog-category:focus-visible,
+.blog-categories__clear:focus-visible,
+.blog-following__item:focus-visible,
 .blog-bookmark:focus-visible,
 .save-prompt button:focus-visible,
 .save-prompt select:focus-visible {
@@ -156,6 +158,10 @@
   text-underline-offset: 3px;
 }
 
+.blog-card__author-name:hover {
+  color: var(--ed-accent);
+}
+
 .blog-card__excerpt {
   margin: 0 0 14px;
   color: var(--ed-text);
@@ -178,40 +184,46 @@
   border-radius: 999px;
 }
 
-/* The circled save / bookmark / fork control from the wireframe. */
+/* Save / bookmark control. The icon is Lucide's bookmark SVG. */
 .blog-bookmark {
   position: absolute;
-  right: 22px;
-  bottom: 22px;
+  right: 18px;
+  bottom: 18px;
   display: grid;
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   place-items: center;
   padding: 0;
-  border: 2px solid var(--ed-text-muted);
-  border-radius: 50%;
+  border: 0;
+  border-radius: 8px;
   background: transparent;
+  color: var(--ed-text-muted);
   cursor: pointer;
 }
 
 .blog-bookmark:hover {
-  border-color: var(--ed-accent);
-}
-
-.blog-bookmark__dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: transparent;
-}
-
-.blog-bookmark:hover .blog-bookmark__dot,
-.blog-bookmark.is-saved .blog-bookmark__dot {
-  background: var(--ed-accent);
+  background: var(--ed-hover);
+  color: var(--ed-text-strong);
 }
 
 .blog-bookmark.is-saved {
-  border-color: var(--ed-accent);
+  color: var(--ed-accent);
+}
+
+.blog-bookmark__icon {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+}
+
+.blog-bookmark__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.blog-bookmark.is-saved .blog-bookmark__icon svg path {
+  fill: currentColor;
 }
 
 /* ── Right rail ──────────────────────────────────────────────────────────── */
@@ -340,13 +352,39 @@
   pointer-events: none;
 }
 
+.blog-categories__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
 .blog-categories h2 {
-  margin: 0 0 10px;
+  margin: 0;
   color: var(--ed-text-muted);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.blog-categories__clear {
+  padding: 2px 8px;
+  border: 1px solid var(--ed-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ed-text-muted);
+  font: inherit;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.blog-categories__clear:hover {
+  background: var(--ed-hover);
+  color: var(--ed-text-strong);
 }
 
 .blog-categories ul {
@@ -377,6 +415,79 @@
 .blog-category.is-active {
   background: var(--ed-raised);
   color: var(--ed-text-strong);
+}
+
+.blog-following {
+  margin-top: 28px;
+}
+
+.blog-following__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.blog-following h2 {
+  margin: 0;
+  color: var(--ed-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.blog-following__count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border: 1px solid var(--ed-border);
+  border-radius: 999px;
+  color: var(--ed-text-muted);
+  font-size: 0.68rem;
+  text-align: center;
+}
+
+.blog-following ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blog-following__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ed-text);
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.blog-following__item::before {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ed-text-muted);
+  content: "";
+}
+
+.blog-following__item:hover {
+  background: var(--ed-hover);
+  color: var(--ed-text-strong);
+}
+
+.blog-following__item:hover::before {
+  background: var(--ed-accent);
 }
 
 /* ── Floating save prompt + toast ────────────────────────────────────────── */

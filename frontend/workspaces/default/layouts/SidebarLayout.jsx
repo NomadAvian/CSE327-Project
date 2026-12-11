@@ -39,7 +39,7 @@ export default function SidebarLayout({
   onOpenContextMenu,
   onCreateNote,
   onOpenBlog,
-  onSignOut,
+  onOpenProfile,
   onOpenSettings,
   loading,
   error,
@@ -197,7 +197,7 @@ export default function SidebarLayout({
         </div>
 
         <div className="sidebar-footer">
-          <button type="button" className="workspace-icon-button" aria-label="Sign out" title="Sign out" onClick={onSignOut}>
+          <button type="button" className="workspace-icon-button" aria-label="Profile" title="Profile" onClick={onOpenProfile}>
             <Icon name="profile" />
           </button>
           <button
