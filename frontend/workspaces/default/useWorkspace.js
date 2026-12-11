@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   createFolder as createFolderRequest,
   createNote as createNoteRequest,
+  createVault as createVaultRequest,
   deleteFolder as deleteFolderRequest,
   emptyTrash as emptyTrashRequest,
   getCurrentUser,
@@ -46,6 +47,7 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
   const [folders, setFolders] = useState([]);
   const [openNoteIds, setOpenNoteIds] = useState([]);
   const [activeNoteId, setActiveNoteId] = useState(null);
+  const [vaults, setVaults] = useState([]);
   const [vaultId, setVaultId] = useState(null);
   const [vaultName, setVaultName] = useState("My Vault");
   const [rootFolderId, setRootFolderId] = useState(null);
@@ -98,42 +100,52 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     if (autosaveRef.current) autosaveRef.current.delay = autosaveDelay;
   }, [autosaveDelay]);
 
-  // Step 1: load the user, the vault, and its folders and notes.
+  // Load the folders and notes of one vault into the workspace.
+  async function openVault(vault, { restoreTabs = false } = {}) {
+    const folderList = (await listFolders(vault.id)).map(mapFolder);
+    const noteList = (await listNotes(vault.id)).map(mapNote);
+    const root = folderList.find((folder) => folder.kind === "root");
+    const trash = folderList.find((folder) => folder.kind === "trash");
+    if (!root || !trash) throw new Error("Vault is missing its root or trash folder.");
+
+    setVaultId(String(vault.id));
+    setVaultName(vault.name);
+    setRootFolderId(root.id);
+    setTrashFolderId(trash.id);
+    setFolders(folderList);
+    setNotes(noteList);
+
+    if (restoreTabs) {
+      // Open the same tabs as last time, if they still exist.
+      const saved = readSavedTabs();
+      const savedOpenIds = saved.openNoteIds.filter(
+        (id) => noteList.some((note) => note.id === id),
+      );
+      const savedActiveId = noteList.some((note) => note.id === saved.activeNoteId)
+        ? saved.activeNoteId
+        : null;
+      const firstNote = noteList.find((note) => note.folder_kind !== "trash");
+      const firstId = savedActiveId || savedOpenIds[0] || (firstNote ? firstNote.id : null);
+      setOpenNoteIds(firstId ? [...new Set([...savedOpenIds, firstId])] : []);
+      setActiveNoteId(firstId);
+      return;
+    }
+
+    setOpenNoteIds([]);
+    setActiveNoteId(null);
+  }
+
+  // Step 1: load the user, the vault list, and the first vault.
   useEffect(() => {
     async function load() {
       try {
         const { user: currentUser } = await getCurrentUser(); // throws 401 when the user is not logged in
         setUser(currentUser);
-        const vaults = await listVaults();
-        const vault = vaults[0];
+        const vaultList = await listVaults();
+        setVaults(vaultList);
+        const vault = vaultList[0];
         if (!vault) throw new Error("No vault found for this account.");
-
-        const folderList = (await listFolders(vault.id)).map(mapFolder);
-        const noteList = (await listNotes(vault.id)).map(mapNote);
-        const root = folderList.find((folder) => folder.kind === "root");
-        const trash = folderList.find((folder) => folder.kind === "trash");
-        if (!root || !trash) throw new Error("Vault is missing its root or trash folder.");
-
-        // Step 2: open the same tabs as last time, if they still exist.
-        const saved = readSavedTabs();
-        const savedOpenIds = saved.openNoteIds.filter(
-          (id) => noteList.some((note) => note.id === id),
-        );
-        const savedActiveId = noteList.some((note) => note.id === saved.activeNoteId)
-          ? saved.activeNoteId
-          : null;
-        const firstNote = noteList.find((note) => note.folder_kind !== "trash");
-        const firstId = savedActiveId || savedOpenIds[0] || (firstNote ? firstNote.id : null);
-        const firstOpenIds = firstId ? [...new Set([...savedOpenIds, firstId])] : [];
-
-        setVaultId(String(vault.id));
-        setVaultName(vault.name);
-        setRootFolderId(root.id);
-        setTrashFolderId(trash.id);
-        setFolders(folderList);
-        setNotes(noteList);
-        setOpenNoteIds(firstOpenIds);
-        setActiveNoteId(firstId);
+        await openVault(vault, { restoreTabs: true });
       } catch (err) {
         if (err.status === 401) {
           window.location.replace("/login");
@@ -328,6 +340,37 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     }
   }
 
+  // ---------- vaults ----------
+
+  async function switchVault(nextId) {
+    const vault = vaults.find((item) => String(item.id) === String(nextId));
+    if (!vault || String(vault.id) === String(vaultId)) return;
+    try {
+      setLoading(true);
+      await saveAll();
+      await openVault(vault);
+    } catch (err) {
+      reportError(err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function createVault() {
+    const name = window.prompt("New vault name", "New Vault")?.trim();
+    if (!name) return;
+    try {
+      setLoading(true);
+      const vault = await createVaultRequest(name);
+      setVaults((current) => [...current, vault]);
+      await openVault(vault);
+    } catch (err) {
+      reportError(err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   // ---------- session ----------
 
   async function signOut() {
@@ -346,6 +389,8 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     folders,
     openNoteIds,
     activeNoteId,
+    vaults,
+    vaultId,
     vaultName,
     rootFolderId,
     error,
@@ -365,6 +410,8 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     deleteFolder,
     clearTrash,
     updateNoteContent,
+    switchVault,
+    createVault,
     signOut,
   };
 }

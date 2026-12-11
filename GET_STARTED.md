@@ -20,3 +20,4 @@ The API reads `PORT` from `.env` (defaults to `3001`). Vite proxies `/api` to th
 - `systemctl start mysql` (might need sudo)
 - install client: DataGrip by JetBrains or XAMPP
 - Create the database with name "andesite", and run `database/schema.sql` as query
+- Optional dev data: run `database/seed_blog.sql` to add three users with pass `12345678`) with one published post each

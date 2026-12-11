@@ -125,8 +125,18 @@ export default function DefaultWorkspace() {
     >
       <SidebarLayout
         vaultName={workspace.vaultName}
+        vaults={workspace.vaults}
+        activeVaultId={workspace.vaultId}
         vaultMenuOpen={vaultMenuOpen}
         onToggleVaultMenu={() => setVaultMenuOpen((open) => !open)}
+        onSelectVault={(id) => {
+          setVaultMenuOpen(false);
+          workspace.switchVault(id);
+        }}
+        onCreateVault={() => {
+          setVaultMenuOpen(false);
+          workspace.createVault();
+        }}
         notes={workspace.notes}
         folders={workspace.folders}
         rootFolderId={workspace.rootFolderId}

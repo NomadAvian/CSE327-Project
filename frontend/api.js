@@ -28,6 +28,9 @@ export const getCurrentUser = () => request('/auth/me');
 export async function listVaults() {
   return (await request('/vaults')).vaults;
 }
+export async function createVault(name) {
+  return (await request('/vaults', { method: 'POST', body: { name } })).vault;
+}
 export async function listFolders(vaultId) {
   return (await request(`/vaults/${vaultId}/folders`)).folders;
 }

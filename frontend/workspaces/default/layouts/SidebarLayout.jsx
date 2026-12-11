@@ -25,8 +25,12 @@ function Icon({ name }) {
 // shows the notes and folders it receives
 export default function SidebarLayout({
   vaultName,
+  vaults,
+  activeVaultId,
   vaultMenuOpen,
   onToggleVaultMenu,
+  onSelectVault,
+  onCreateVault,
   notes,
   folders,
   rootFolderId,
@@ -146,8 +150,26 @@ export default function SidebarLayout({
           {vaultMenuOpen && (
             <div className="vault-menu" role="menu" aria-label="Vaults">
               <p className="vault-menu-title">Vaults</p>
-              <button type="button" role="menuitem" className="vault-menu-current" disabled>
-                {vaultName} Current
+              {vaults.map((vault) => {
+                const current = String(vault.id) === String(activeVaultId);
+                return (
+                  <button
+                    key={vault.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={current}
+                    className={`vault-menu-item${current ? " is-current" : ""}`}
+                    onClick={() => onSelectVault(vault.id)}
+                  >
+                    <span className="vault-menu-name">{vault.name}</span>
+                    {current && <span className="vault-menu-tag">Current</span>}
+                  </button>
+                );
+              })}
+              <div className="vault-menu-divider" role="separator" />
+              <button type="button" role="menuitem" className="vault-menu-create" onClick={onCreateVault}>
+                <Icon name="plus" />
+                <span>Create Vault</span>
               </button>
             </div>
           )}

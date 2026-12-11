@@ -86,6 +86,7 @@ CREATE TABLE blog_posts (
   content MEDIUMTEXT NOT NULL,
   format ENUM('markdown', 'plaintext', 'html') NOT NULL DEFAULT 'markdown',
   tags JSON NOT NULL DEFAULT (JSON_ARRAY()),
+  category VARCHAR(80) NOT NULL DEFAULT 'General',
   status ENUM('draft', 'published') NOT NULL DEFAULT 'draft',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

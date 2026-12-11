@@ -80,6 +80,35 @@ export const NoteService = {
       connection.release();
     }
   },
+  async createVault(ownerId, name) {
+    if (typeof name !== 'string' || !name.trim() || name.trim().length > 255) {
+      throw inputError('Vault name must be between 1 and 255 characters');
+    }
+
+    const connection = await getPool().getConnection();
+    try {
+      await connection.beginTransaction();
+      const [result] = await connection.execute(
+        'INSERT INTO vaults (owner_id, name) VALUES (?, ?)',
+        [ownerId, name.trim()],
+      );
+      await connection.execute(
+        `INSERT INTO folders (vault_id, name, kind) VALUES (?, 'Root', 'root'), (?, 'Trash', 'trash')`,
+        [result.insertId, result.insertId],
+      );
+      await connection.commit();
+      return { id: result.insertId, name: name.trim() };
+    } catch (error) {
+      await connection.rollback();
+      if (error.code === 'ER_DUP_ENTRY') {
+        throw inputError('A vault with that name already exists', 409);
+      }
+      throw error;
+    } finally {
+      connection.release();
+    }
+  },
+
   async listFolders(ownerId, vaultId) {
     if (!await findOwnedVault(vaultId, ownerId)) return null;
     const [folders] = await getPool().execute(

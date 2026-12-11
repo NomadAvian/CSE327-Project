@@ -1,5 +1,3 @@
-// The API stores the full post body. The card shows a short teaser, so strip
-// Markdown headings and markers, then cut at a word boundary.
 function excerptFor(post) {
   if (post.excerpt) return post.excerpt;
   const text = (post.content ?? "")

@@ -11,7 +11,13 @@ const TABS = [
   { id: "bookmarked", label: "Bookmarked" },
 ];
 
-// Note / Blog Explorer — reached from the globe icon in the vault sidebar.
+const SEARCH_PLACEHOLDERS = {
+  title: "Search posts…",
+  author: "Search authors…",
+  category: "Filter by category…",
+  tag: "Search tags (comma = any)",
+};
+
 export default function BlogWorkspace() {
   const [posts, setPosts] = useState([]);
   const [vaults, setVaults] = useState([]);
@@ -22,7 +28,6 @@ export default function BlogWorkspace() {
   const [query, setQuery] = useState("");
   const [searchMode, setSearchMode] = useState("title");
   const [category, setCategory] = useState(null);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [bookmarkedIds, setBookmarkedIds] = useState(() => new Set());
   const [pendingPost, setPendingPost] = useState(null);
   const [message, setMessage] = useState("");
@@ -122,8 +127,6 @@ export default function BlogWorkspace() {
             </button>
           ))}
         </nav>
-
-        <p className="blog-topbar__caption">Note / Blog Explorer</p>
       </header>
 
       <div className="blog-body">
@@ -140,43 +143,68 @@ export default function BlogWorkspace() {
         </main>
 
         <aside className="blog-rail" aria-label="Search and categories">
-          <div className="blog-search">
-            <button
-              type="button"
-              className={`blog-search__toggle${searchOpen ? " is-active" : ""}`}
-              aria-expanded={searchOpen}
-              onClick={() => setSearchOpen((open) => !open)}
-            >
-              Search
-            </button>
-            {searchOpen && (
-              <>
-                <label className="blog-search__mode">
-                  <span className="visually-hidden">Search by</span>
-                  <select
-                    value={searchMode}
-                    onChange={(event) => setSearchMode(event.target.value)}
-                  >
-                    <option value="title">Title</option>
-                    <option value="author">Author</option>
-                    <option value="category">Category</option>
-                    <option value="tag">Tag</option>
-                  </select>
-                </label>
-                <input
-                  type="search"
-                  className="blog-search__input"
-                  placeholder={
-                    searchMode === "tag" ? "Search tags (comma = any)" : "Search posts"
-                  }
-                  aria-label="Search posts"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  autoFocus
-                />
-              </>
-            )}
-          </div>
+          <section className="blog-search" aria-labelledby="blog-search-title">
+            <h2 id="blog-search-title" className="blog-rail__heading">Search</h2>
+
+            <div className="blog-search__field">
+              <svg
+                className="blog-search__icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.6-3.6" />
+              </svg>
+              <input
+                type="search"
+                className="blog-search__input"
+                placeholder={SEARCH_PLACEHOLDERS[searchMode] ?? "Search posts…"}
+                aria-label="Search posts"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              {query && (
+                <button
+                  type="button"
+                  className="blog-search__clear"
+                  aria-label="Clear search"
+                  title="Clear search"
+                  onClick={() => setQuery("")}
+                >
+                  ×
+                </button>
+              )}
+            </div>
+
+            <label className="blog-search__scope">
+              <span>Search in</span>
+              <select
+                value={searchMode}
+                onChange={(event) => setSearchMode(event.target.value)}
+              >
+                <option value="title">Title</option>
+                <option value="author">Author</option>
+                <option value="category">Category</option>
+                <option value="tag">Tag</option>
+              </select>
+              <svg
+                className="blog-search__chevron"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </label>
+          </section>
 
           {categories.length > 0 && (
             <section className="blog-categories" aria-labelledby="blog-categories-title">
