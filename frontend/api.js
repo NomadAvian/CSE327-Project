@@ -77,6 +77,12 @@ export function emptyTrash(vaultId) {
   return request(`/vaults/${vaultId}/trash`, { method: 'DELETE' });
 }
 
+// search notes by title or tag
+export async function searchNotes(vaultId, query) {
+  const params = new URLSearchParams({ q: query });
+  return request(`/vaults/${vaultId}/search?${params}`);
+}
+
 // blog apis
 export async function listPosts() {
   const { posts } = await request('/blog/posts');

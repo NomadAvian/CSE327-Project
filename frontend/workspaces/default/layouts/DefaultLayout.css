@@ -681,3 +681,29 @@
     flex-basis: 145px;
   }
 }
+
+.sidebar-search-trigger {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--ed-border);
+  border-radius: 7px;
+  background: var(--ed-bg);
+  color: var(--ed-text-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar-search-trigger:hover {
+  background: var(--ed-hover);
+  border-color: var(--ed-accent);
+}
+
+.sidebar-search-trigger span:first-child {
+  font-size: 20px;
+}

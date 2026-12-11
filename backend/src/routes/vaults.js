@@ -3,6 +3,7 @@ import { FolderService } from '../../services/folder-service.js';
 import { NoteService } from '../../services/note-service.js';
 import { VaultService } from '../../services/vault-service.js';
 import { requireAuth } from './auth.js';
+import { searchLocalNotes } from '../../search/LocalNoteSearch.js';
 
 export const vaultsRouter = Router();
 vaultsRouter.use(requireAuth);
@@ -71,6 +72,24 @@ vaultsRouter.delete('/:vaultId/trash', async (request, response) => {
   const deleted = await NoteService.emptyTrash(request.user.id, request.params.vaultId);
   if (deleted === null) return response.status(404).json({ error: 'Vault not found.' });
   response.json({ deleted });
+});
+
+vaultsRouter.get('/:vaultId/search', async (request, response, next) => {
+  try {
+    const result = await searchLocalNotes(
+      request.user.id,
+      request.params.vaultId,
+      request.query.q ?? '',
+    );
+
+    if (!result) {
+      return response.status(404).json({ error: 'Vault not found.' });
+    }
+
+    response.json(result);
+  } catch (error) {
+    next(error);
+  }
 });
 
 vaultsRouter.get('/:vaultId/notes', async (request, response) => {
