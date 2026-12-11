@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import BlogFeedPage from "./layouts/BlogFeedPage.jsx";
+import BlogPostView from "./layouts/BlogPostView.jsx";
 import SavePrompt from "./layouts/SavePrompt.jsx";
 import { searchPosts } from "../../../backend/search/SearchStrategy.js";
-import { listFollowing, listPosts, listVaults, toggleBookmark } from "../../api.js";
+import { getPost, listFollowing, listPosts, listVaults, toggleBookmark } from "../../api.js";
 import "./layouts/BlogFeedPage.css";
 
 const TABS = [
@@ -34,6 +35,7 @@ export default function BlogWorkspace() {
   const [category, setCategory] = useState(null);
   const [bookmarkedIds, setBookmarkedIds] = useState(() => new Set());
   const [pendingPost, setPendingPost] = useState(null);
+  const [selectedPost, setSelectedPost] = useState(null);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -87,6 +89,19 @@ export default function BlogWorkspace() {
     if (category) list = searchPosts(list, category, "category");
     return searchPosts(list, query, searchMode);
   }, [posts, tab, category, query, searchMode, bookmarkedIds]);
+
+  async function openPost(post) {
+    try {
+      setLoading(true);
+      setError("");
+      const fullPost = await getPost(post.id);
+      setSelectedPost(fullPost);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function savePost(vaultId) {
     if (!pendingPost) return null;
@@ -144,14 +159,24 @@ export default function BlogWorkspace() {
 
       <div className="blog-body">
         <main className="blog-feed" aria-live="polite">
-          {loading && <p className="blog-feed__empty">Loading posts…</p>}
-          {!loading && error && <p className="blog-feed__empty">{error}</p>}
-          {!loading && !error && (
-            <BlogFeedPage
-              posts={visiblePosts}
-              bookmarkedIds={bookmarkedIds}
-              onRequestSave={setPendingPost}
+          {selectedPost ? (
+            <BlogPostView
+              post={selectedPost}
+              onClose={() => setSelectedPost(null)}
             />
+          ) : (
+            <>
+              {loading && <p className="blog-feed__empty">Loading posts…</p>}
+              {!loading && error && <p className="blog-feed__empty">{error}</p>}
+              {!loading && !error && (
+                <BlogFeedPage
+                  posts={visiblePosts}
+                  bookmarkedIds={bookmarkedIds}
+                  onRequestSave={setPendingPost}
+                  onOpenPost={openPost}
+                />
+              )}
+            </>
           )}
         </main>
 

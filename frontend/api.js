@@ -85,6 +85,19 @@ export async function listPosts() {
     publishedAt: post.published_at,
   }));
 }
+export async function getPost(postId) {
+  const { post } = await request(`/blog/posts/${postId}`);
+  return { ...post, publishedAt: post.published_at };
+}
+export async function listComments(postId) {
+  return (await request(`/blog/posts/${postId}/comments`)).comments;
+}
+export async function createComment(postId, body) {
+  return (await request(`/blog/posts/${postId}/comments`, {
+    method: 'POST',
+    body: { body },
+  })).comment;
+}
 export function toggleBookmark(postId, vaultId = null) {
   return request(`/blog/posts/${postId}/bookmark`, {
     method: 'POST',

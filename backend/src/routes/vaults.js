@@ -1,22 +1,24 @@
 import { Router } from 'express';
+import { FolderService } from '../../services/folder-service.js';
 import { NoteService } from '../../services/note-service.js';
+import { VaultService } from '../../services/vault-service.js';
 import { requireAuth } from './auth.js';
 
 export const vaultsRouter = Router();
 vaultsRouter.use(requireAuth);
 
 vaultsRouter.get('/', async (request, response) => {
-  const vaults = await NoteService.listVaults(request.user.id);
+  const vaults = await VaultService.listVaults(request.user.id);
   response.json({ vaults });
 });
 
 vaultsRouter.post('/', async (request, response) => {
-  const vault = await NoteService.createVault(request.user.id, request.body?.name);
+  const vault = await VaultService.createVault(request.user.id, request.body?.name);
   response.status(201).json({ vault });
 });
 
 vaultsRouter.put('/:vaultId', async (request, response) => {
-  const vault = await NoteService.renameVault(
+  const vault = await VaultService.renameVault(
     request.user.id,
     request.params.vaultId,
     request.body?.name,
@@ -26,19 +28,19 @@ vaultsRouter.put('/:vaultId', async (request, response) => {
 });
 
 vaultsRouter.get('/:vaultId/folders', async (request, response) => {
-  const folders = await NoteService.listFolders(request.user.id, request.params.vaultId);
+  const folders = await FolderService.listFolders(request.user.id, request.params.vaultId);
   if (!folders) return response.status(404).json({ error: 'Vault not found.' });
   response.json({ folders });
 });
 
 vaultsRouter.post('/:vaultId/folders', async (request, response) => {
-  const folder = await NoteService.createFolder(request.user.id, request.params.vaultId, request.body ?? {});
+  const folder = await FolderService.createFolder(request.user.id, request.params.vaultId, request.body ?? {});
   if (!folder) return response.status(404).json({ error: 'Vault not found.' });
   response.status(201).json({ folder });
 });
 
 vaultsRouter.put('/:vaultId/folders/:folderId', async (request, response) => {
-  const folder = await NoteService.renameFolder(
+  const folder = await FolderService.renameFolder(
     request.user.id,
     request.params.vaultId,
     request.params.folderId,
@@ -49,7 +51,7 @@ vaultsRouter.put('/:vaultId/folders/:folderId', async (request, response) => {
 });
 
 vaultsRouter.post('/:vaultId/folders/:folderId/move', async (request, response) => {
-  const moved = await NoteService.moveFolder(
+  const moved = await FolderService.moveFolder(
     request.user.id,
     request.params.vaultId,
     request.params.folderId,
@@ -60,7 +62,7 @@ vaultsRouter.post('/:vaultId/folders/:folderId/move', async (request, response) 
 });
 
 vaultsRouter.delete('/:vaultId/folders/:folderId', async (request, response) => {
-  const deleted = await NoteService.deleteFolder(request.user.id, request.params.vaultId, request.params.folderId);
+  const deleted = await FolderService.deleteFolder(request.user.id, request.params.vaultId, request.params.folderId);
   if (!deleted) return response.status(404).json({ error: 'Folder not found.' });
   response.status(204).end();
 });

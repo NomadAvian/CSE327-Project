@@ -23,7 +23,7 @@ function formatDate(value) {
 }
 
 // The feed list. Tabs, search, and the save prompt live in BlogWorkspace.
-export default function BlogFeedPage({ posts, bookmarkedIds, onRequestSave }) {
+export default function BlogFeedPage({ posts, bookmarkedIds, onRequestSave, onOpenPost }) {
   if (!Array.isArray(posts)) {
     throw new TypeError("BlogFeedPage requires a posts array.");
   }
@@ -38,16 +38,29 @@ export default function BlogFeedPage({ posts, bookmarkedIds, onRequestSave }) {
         const bookmarked = bookmarkedIds?.has(post.id) ?? false;
         return (
           <li key={post.id}>
-            <article className="blog-card">
+            <article
+              className="blog-card"
+              onClick={() => onOpenPost?.(post)}
+            >
               <div className="blog-card__body">
                 <h2 className="blog-card__title">
-                  {post.title}{" "}
+                  <button
+                    type="button"
+                    className="blog-card__open"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onOpenPost?.(post);
+                    }}
+                  >
+                    {post.title}
+                  </button>{" "}
                   <span className="blog-card__author">
                     by{" "}
                     <a
                       className="blog-card__author-name"
                       href={`/profile/${post.author_id}`}
                       title={`View ${post.author}'s profile`}
+                      onClick={(event) => event.stopPropagation()}
                     >
                       {post.author}
                     </a>
@@ -66,7 +79,10 @@ export default function BlogFeedPage({ posts, bookmarkedIds, onRequestSave }) {
                 aria-pressed={bookmarked}
                 aria-label={`Save “${post.title}”`}
                 title="Save / bookmark"
-                onClick={() => onRequestSave(post)}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onRequestSave(post);
+                }}
               >
                 <span
                   className="blog-bookmark__icon"

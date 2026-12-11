@@ -1,17 +1,10 @@
 import { getPool } from '../src/config/db.js';
+import { VaultRepository } from '../repositories/vault-repository.js';
 
 function inputError(message, status = 400) {
   const error = new Error(message);
   error.status = status;
   return error;
-}
-
-async function findOwnedVault(vaultId, ownerId) {
-  const [rows] = await getPool().execute(
-    'SELECT id, name FROM vaults WHERE id = ? AND owner_id = ?',
-    [vaultId, ownerId],
-  );
-  return rows[0] ?? null;
 }
 
 export const VaultService = {
@@ -85,7 +78,7 @@ export const VaultService = {
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 255) {
       throw inputError('Vault name must be between 1 and 255 characters');
     }
-    if (!await findOwnedVault(vaultId, ownerId)) return null;
+    if (!await VaultRepository.findOwnedVault(vaultId, ownerId)) return null;
 
     try {
       await getPool().execute(
