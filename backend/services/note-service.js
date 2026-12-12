@@ -1,4 +1,5 @@
 import { getPool } from '../src/config/db.js';
+import { parseTags } from '../models/Tag.js';
 import { FolderRepository } from '../repositories/folder-repository.js';
 import { NoteRepository } from '../repositories/note-repository.js';
 import { VaultRepository } from '../repositories/vault-repository.js';
@@ -20,14 +21,12 @@ function noteValues(body, existing = {}) {
     : typeof body.title === 'string' ? body.title.trim() : null;
   const content = body.content === undefined ? existing.content ?? '' : body.content;
   const format = body.format === undefined ? existing.format ?? 'markdown' : body.format;
-  const tags = body.tags === undefined ? existing.tags ?? [] : body.tags;
+  const tags = body.tags === undefined
+    ? parseTags(existing.tags)
+    : parseTags(body.tags);
   if (!formats.has(format)) throw inputError('Invalid note format');
   return { title, content, format, tags };
 }
-
-// TODO
-// function parseTags(value) {
-// }
 
 export const NoteService = {
   async listNotes(ownerId, vaultId) {
@@ -135,8 +134,8 @@ export const NoteService = {
       );
     }
 
-    // parse tags here
-    // const tags = JSON.stringify(parseTags(post.tags));
+    // Keep tags in the same normalized form as local notes.
+    const tags = JSON.stringify(parseTags(post.tags));
     const [existingNotes] = await getPool().execute(
       'SELECT id FROM notes WHERE vault_id = ? AND source_post_id = ?',
       [vaultId, post.id],

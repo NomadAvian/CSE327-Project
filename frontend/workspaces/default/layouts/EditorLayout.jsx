@@ -10,6 +10,8 @@ export default function EditorLayout({
   onCloseTab,
   onCreateNote,
   onChangeContent,
+  onChangeTags,
+  tagSuggestions,
   onPublishNote,
   onUnpublishNote,
   saveStatus,
@@ -49,6 +51,9 @@ export default function EditorLayout({
             key={activeNote.id}
             value={activeNote.content}
             onChange={(content) => onChangeContent(activeNote.id, content)}
+            tags={Array.isArray(activeNote.tags) ? activeNote.tags : []}
+            tagSuggestions={tagSuggestions}
+            onChangeTags={(tags) => onChangeTags?.(activeNote.id, tags)}
             saveStatus={saveStatus}
             onPublish={() => onPublishNote?.(activeNote)}
             onUnpublish={() => onUnpublishNote?.(activeNote)}
