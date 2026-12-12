@@ -25,6 +25,7 @@ import {
   WorkspaceEvent,
   WorkspaceSubject,
 } from "./workspaceEvents.js";
+import { parseTags } from "../../../backend/models/Tag.js";
 
 // The server sends snake_case names. The UI uses camelCase names.
 function mapNote(note) {
@@ -32,6 +33,7 @@ function mapNote(note) {
     ...note,
     id: String(note.id),
     folderId: String(note.folder_id ?? note.folderId),
+    tags: parseTags(note.tags),
   };
 }
 
@@ -204,6 +206,34 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
 
     // AutosaveObserver debounces this and saves it through the API.
     subject.emit(WorkspaceEvent.NOTE_CHANGED, { vaultId, noteId, content });
+  }
+
+  // Replace the tag list of one note. The server stores tags in notes.tags.
+  async function updateNoteTags(noteId, tags) {
+    const note = notes.find((item) => item.id === noteId);
+    if (!note) return;
+
+    const previousTags = parseTags(note.tags);
+    const nextTags = parseTags(tags);
+
+    // Show the change immediately; the response is the canonical list.
+    setNotes((current) => current.map((item) => (
+      item.id === noteId ? { ...item, tags: nextTags } : item
+    )));
+
+    try {
+      // Save unsaved text first so both requests do not race.
+      await savePending(noteId);
+      const updated = mapNote(await updateNoteRequest(vaultId, noteId, { tags: nextTags }));
+      setNotes((current) => current.map((item) => (
+        item.id === noteId ? { ...item, tags: parseTags(updated.tags) } : item
+      )));
+    } catch (err) {
+      setNotes((current) => current.map((item) => (
+        item.id === noteId ? { ...item, tags: previousTags } : item
+      )));
+      reportError(err);
+    }
   }
 
   // ---------- notes ----------
@@ -460,6 +490,7 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     deleteFolder,
     clearTrash,
     updateNoteContent,
+    updateNoteTags,
     publishNoteToBlog,
     unpublishNoteFromBlog,
     switchVault,

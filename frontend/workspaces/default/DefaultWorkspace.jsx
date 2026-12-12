@@ -40,6 +40,13 @@ export default function DefaultWorkspace() {
     .map((id) => workspace.notes.find((note) => note.id === id))
     .filter(Boolean);
 
+  // every tag already used in the vault, used as autocomplete suggestions
+  const tagSuggestions = [...new Set(
+    workspace.notes
+      .filter((note) => note.folder_kind !== "trash")
+      .flatMap((note) => (Array.isArray(note.tags) ? note.tags : [])),
+  )].sort((left, right) => left.localeCompare(right));
+
   // edge case: note in the trash cannot be edited
   const canEdit = activeNote !== null && activeNote.folder_kind !== "trash";
 
@@ -170,6 +177,8 @@ export default function DefaultWorkspace() {
         onCloseTab={workspace.closeTab}
         onCreateNote={() => workspace.createNote(workspace.rootFolderId)}
         onChangeContent={workspace.updateNoteContent}
+        onChangeTags={workspace.updateNoteTags}
+        tagSuggestions={tagSuggestions}
         onPublishNote={setPublishTarget}
         onUnpublishNote={workspace.unpublishNoteFromBlog}
         saveStatus={workspace.saveStatus}

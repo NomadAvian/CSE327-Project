@@ -4,6 +4,7 @@ import { markdown } from "@codemirror/lang-markdown";
 import { createEditorForMode } from "../../../../backend/editor/Editor.js";
 import { MarkdownRenderer } from "../../../../backend/renderer/RenderStrategy.js";
 import { VIEW_MODES } from "../preferences.js";
+import TagBar from "./TagBar.jsx";
 import shareIcon from "../../../assets/icons/share.svg";
 
 const SAVE_LABELS = {
@@ -15,6 +16,9 @@ const SAVE_LABELS = {
 export default function CodeEditor({
   value = "",
   onChange,
+  tags = [],
+  tagSuggestions = [],
+  onChangeTags,
   saveStatus = "idle",
   defaultViewMode = "split",
   editorFontSize = 14,
@@ -86,6 +90,12 @@ export default function CodeEditor({
           <img className="toolbar-share-icon" src={shareIcon} alt="" aria-hidden="true" />
         </button>
       </div>
+
+      <TagBar
+        tags={tags}
+        suggestions={tagSuggestions}
+        onChange={(nextTags) => onChangeTags?.(nextTags)}
+      />
 
       <div className="editor-layout">
         {showEditor && (
