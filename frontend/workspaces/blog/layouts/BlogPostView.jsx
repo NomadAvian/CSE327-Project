@@ -80,6 +80,13 @@ export default function BlogPostView({ post, onClose }) {
           <> · <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time></>
         )}
       </p>
+      {Array.isArray(post.tags) && post.tags.length > 0 && (
+        <ul className="blog-post-view__tags" aria-label="Tags">
+          {post.tags.map((tag) => (
+            <li className="blog-tag" key={tag}>{tag}</li>
+          ))}
+        </ul>
+      )}
 
       <div
         className="blog-post-view__content"

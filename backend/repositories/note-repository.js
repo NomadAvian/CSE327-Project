@@ -25,10 +25,7 @@ export const NoteRepository = {
 
     let sql = `
       SELECT ${fields}
-      FROM notes n
-      JOIN folders f
-        ON f.vault_id = n.vault_id
-        AND f.id = n.folder_id
+      FROM notes n ${joins}
       WHERE n.vault_id = ?
         AND f.kind <> 'trash'
     `;
@@ -69,10 +66,7 @@ export const NoteRepository = {
     const [results] = await getPool().execute(
       `
         SELECT ${fields}
-        FROM notes n
-        JOIN folders f
-          ON f.vault_id = n.vault_id
-          AND f.id = n.folder_id
+        FROM notes n ${joins}
         WHERE n.vault_id = ?
           AND f.kind <> 'trash'
           AND EXISTS (

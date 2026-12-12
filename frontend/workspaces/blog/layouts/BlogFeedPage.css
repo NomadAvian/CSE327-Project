@@ -184,6 +184,13 @@
   line-height: 1.55;
 }
 
+.blog-card__metadata {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
 .blog-card__date {
   display: flex;
   align-items: center;
@@ -193,10 +200,26 @@
   font-size: 0.78rem;
 }
 
-.blog-card__category {
+.blog-card__category,
+.blog-tag {
   padding: 2px 8px;
   border: 1px solid var(--ed-border);
   border-radius: 999px;
+}
+
+.blog-card__tags,
+.blog-post-view__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blog-tag {
+  color: var(--ed-text-muted);
+  font-size: 0.72rem;
 }
 
 /* Save / bookmark control. The icon is Lucide's bookmark SVG. */
@@ -555,6 +578,10 @@
   margin: 12px 0 30px;
   color: var(--ed-text-muted);
   font-size: 0.88rem;
+}
+
+.blog-post-view__tags {
+  margin: -16px 0 24px;
 }
 
 .blog-post-view__meta a,

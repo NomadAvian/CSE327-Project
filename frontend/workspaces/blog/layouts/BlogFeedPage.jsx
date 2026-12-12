@@ -67,10 +67,19 @@ export default function BlogFeedPage({ posts, bookmarkedIds, onRequestSave, onOp
                   </span>
                 </h2>
                 <p className="blog-card__excerpt">{excerptFor(post)}</p>
-                <p className="blog-card__date">
-                  <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
-                  <span className="blog-card__category">{post.category}</span>
-                </p>
+                <div className="blog-card__metadata">
+                  <p className="blog-card__date">
+                    <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+                    <span className="blog-card__category">{post.category}</span>
+                  </p>
+                  {Array.isArray(post.tags) && post.tags.length > 0 && (
+                    <ul className="blog-card__tags" aria-label="Tags">
+                      {post.tags.map((tag) => (
+                        <li className="blog-tag" key={tag}>{tag}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </div>
 
               <button
