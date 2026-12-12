@@ -43,6 +43,7 @@ export default function SidebarLayout({
   onCreateNote,
   onOpenBlog,
   onOpenProfile,
+  onOpenSearch,
   onOpenSettings,
   loading,
   error,
@@ -184,7 +185,14 @@ export default function SidebarLayout({
 
         <div className="sidebar-list">
           <div className="sidebar-list-heading">
-            <h2>Notes</h2>
+            <button
+              type="button"
+              className="sidebar-search-trigger"
+              onClick={onOpenSearch}
+            >
+              <span>⌕</span>
+              <span>Search notes...</span>
+            </button>
             <button
               type="button"
               className="workspace-icon-button"

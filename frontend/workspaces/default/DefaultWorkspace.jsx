@@ -7,6 +7,8 @@ import EditorLayout from "./layouts/EditorLayout.jsx";
 import PublishPrompt from "./layouts/PublishPrompt.jsx";
 import SettingsPanel from "./layouts/SettingsPanel.jsx";
 import SidebarLayout from "./layouts/SidebarLayout.jsx";
+import SearchModal from "./layouts/SearchModal.jsx";
+import "./layouts/SearchModal.css";
 import "./layouts/DefaultLayout.css";
 
 const MIN_SIDEBAR_WIDTH = 180;
@@ -23,6 +25,7 @@ export default function DefaultWorkspace() {
   const [vaultMenuOpen, setVaultMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [publishTarget, setPublishTarget] = useState(null);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
     writePreferences(preferences);
@@ -159,7 +162,16 @@ export default function DefaultWorkspace() {
         minSidebarWidth={MIN_SIDEBAR_WIDTH}
         maxSidebarWidth={MAX_SIDEBAR_WIDTH}
         onStartResize={startResize}
+        onOpenSearch={() => setSearchOpen(true)}
       />
+      {searchOpen && (
+        <SearchModal
+          vaultId={workspace.vaultId}
+          folders={workspace.folders}
+          onClose={() => setSearchOpen(false)}
+          onOpenNote={workspace.openNote}
+        />
+      )}
 
       <EditorLayout
         openNotes={openNotes}
