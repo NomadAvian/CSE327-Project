@@ -131,12 +131,8 @@ export default function NotificationCenter() {
           strokeLinejoin="round"
           aria-hidden="true"
         >
-          <rect x="5" y="3" width="14" height="18" rx="2" />
-          <path d="M9 3V2" />
-          <path d="M15 3V2" />
-          <path d="M9 8h6" />
-          <path d="M9 12h6" />
-          <path d="M9 16h4" />
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+          <path d="M10 21h4" />
         </svg>
 
         {unreadCount > 0 && (
