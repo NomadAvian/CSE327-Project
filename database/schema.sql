@@ -88,13 +88,14 @@ CREATE TABLE blog_posts (
   content MEDIUMTEXT NOT NULL,
   format ENUM('markdown', 'plaintext', 'html') NOT NULL DEFAULT 'markdown',
   tags JSON NOT NULL DEFAULT (JSON_ARRAY()),
-  category VARCHAR(80) NOT NULL DEFAULT 'General',
+  category ENUM('General', 'Tech', 'Life Style', 'Finance') NOT NULL DEFAULT 'General',
   status ENUM('draft', 'published') NOT NULL DEFAULT 'draft',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   published_at TIMESTAMP NULL,
   INDEX posts_status_published (status, published_at),
   INDEX posts_author (author_id),
+  UNIQUE KEY posts_author_source_note (author_id, source_note_id),
   CONSTRAINT posts_author_fk FOREIGN KEY (author_id) REFERENCES users(id),
   CONSTRAINT posts_source_note_fk FOREIGN KEY (source_note_id) REFERENCES notes(id) ON DELETE SET NULL
 );

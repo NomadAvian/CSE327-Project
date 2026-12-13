@@ -19,6 +19,9 @@ export default function CodeEditor({
   defaultViewMode = "split",
   editorFontSize = 14,
   sourcePostId = null,
+  onPublish,
+  onUnpublish,
+  isPublished = false,
 }) {
   const [mode, setMode] = useState(defaultViewMode);
 
@@ -57,6 +60,7 @@ export default function CodeEditor({
               Remote
             </span>
           )}
+          {isPublished && <span className="editor-published-badge">Public</span>}
           {SAVE_LABELS[saveStatus] && (
             <span className="editor-save-status" role="status">{SAVE_LABELS[saveStatus]}</span>
           )}
@@ -75,8 +79,9 @@ export default function CodeEditor({
         <button
           type="button"
           className="toolbar-share"
-          aria-label="Make note public"
-          title="Make note public"
+          aria-label={isPublished ? "Remove note from public blog feed" : "Make note public"}
+          title={isPublished ? "Unpublish from blog" : "Make note public"}
+          onClick={isPublished ? onUnpublish : onPublish}
         >
           <img className="toolbar-share-icon" src={shareIcon} alt="" aria-hidden="true" />
         </button>

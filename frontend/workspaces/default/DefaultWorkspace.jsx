@@ -4,6 +4,7 @@ import useWorkspace from "./useWorkspace.js";
 import { normalizePreferences, readPreferences, writePreferences } from "./preferences.js";
 import ContextMenu from "./layouts/ContextMenu.jsx";
 import EditorLayout from "./layouts/EditorLayout.jsx";
+import PublishPrompt from "./layouts/PublishPrompt.jsx";
 import SettingsPanel from "./layouts/SettingsPanel.jsx";
 import SidebarLayout from "./layouts/SidebarLayout.jsx";
 import SearchModal from "./layouts/SearchModal.jsx";
@@ -23,6 +24,7 @@ export default function DefaultWorkspace() {
   const [contextMenu, setContextMenu] = useState(null);
   const [vaultMenuOpen, setVaultMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [publishTarget, setPublishTarget] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
@@ -180,6 +182,8 @@ export default function DefaultWorkspace() {
         onCloseTab={workspace.closeTab}
         onCreateNote={() => workspace.createNote(workspace.rootFolderId)}
         onChangeContent={workspace.updateNoteContent}
+        onPublishNote={setPublishTarget}
+        onUnpublishNote={workspace.unpublishNoteFromBlog}
         saveStatus={workspace.saveStatus}
         defaultViewMode={preferences.defaultViewMode}
         editorFontSize={preferences.editorFontSize}
@@ -197,6 +201,12 @@ export default function DefaultWorkspace() {
         user={workspace.user}
         preferences={preferences}
         onChangePreference={changePreference}
+      />
+
+      <PublishPrompt
+        note={publishTarget}
+        onClose={() => setPublishTarget(null)}
+        onPublish={(category) => workspace.publishNoteToBlog(publishTarget, category)}
       />
     </div>
   );

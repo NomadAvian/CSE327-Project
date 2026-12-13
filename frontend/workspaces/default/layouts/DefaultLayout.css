@@ -380,6 +380,18 @@
   content: "";
 }
 
+.editor-published-badge {
+  padding: 3px 9px;
+  border: 1px solid color-mix(in srgb, var(--ed-accent) 45%, var(--ed-border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ed-accent) 12%, transparent);
+  color: var(--ed-accent);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .editor-toolbar .toolbar-share {
   display: inline-grid;
   width: 34px;
@@ -446,6 +458,131 @@
 /* ========================================
    Settings panel
 ======================================== */
+
+.publish-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 31;
+  display: grid;
+  padding: 24px;
+  place-items: center;
+  background: #0c0f12a3;
+}
+
+.publish-panel {
+  width: min(440px, 100%);
+  overflow: hidden;
+  border: 1px solid var(--ed-border);
+  border-radius: 12px;
+  background: var(--ed-chrome);
+  color: var(--ed-text);
+  box-shadow: 0 24px 60px #000a;
+}
+
+.publish-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--ed-border);
+}
+
+.publish-header h2 {
+  margin: 0;
+  color: var(--ed-text-strong);
+  font-size: 1rem;
+}
+
+.publish-header p {
+  margin: 7px 0 0;
+  color: var(--ed-text-muted);
+  font-size: 0.85rem;
+}
+
+.publish-close {
+  display: inline-grid;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ed-text-muted);
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+.publish-close:hover:not(:disabled) {
+  background: var(--ed-hover);
+  color: var(--ed-text-strong);
+}
+
+.publish-form {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+}
+
+.publish-form label {
+  color: var(--ed-text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.publish-form select {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--ed-border);
+  border-radius: 7px;
+  background: var(--ed-bg);
+  color: var(--ed-text-strong);
+  font: inherit;
+}
+
+.publish-form select:focus-visible,
+.publish-actions button:focus-visible,
+.publish-close:focus-visible {
+  outline: 2px solid var(--ed-accent);
+  outline-offset: 2px;
+}
+
+.publish-error {
+  margin: 2px 0 0;
+  color: var(--ed-red);
+  font-size: 0.82rem;
+}
+
+.publish-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.publish-actions button {
+  padding: 8px 14px;
+  border: 1px solid var(--ed-border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ed-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.publish-actions .publish-submit {
+  border-color: var(--ed-accent);
+  background: var(--ed-accent);
+  color: #0d1117;
+  font-weight: 600;
+}
+
+.publish-actions button:disabled,
+.publish-close:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
 
 .settings-overlay {
   position: fixed;
