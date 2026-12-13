@@ -4,6 +4,7 @@ import { PostService } from '../../services/post-service.js';
 import { ProfileService } from '../../services/profile-service.js';
 import { SocialService } from '../../services/social-service.js';
 import { requireAuth } from './auth.js';
+import { VoteService } from '../../votes/vote-service.js'; //ajwad
 
 export const blogRouter = Router();
 blogRouter.use(requireAuth);
@@ -45,7 +46,8 @@ blogRouter.get('/posts/:id', async (request, response, next) => {
   try {
     const post = await PostService.readPost(request.params.id);
     if (!post) return response.status(404).json({ error: 'Post not found.' });
-    response.json({ post });
+    const [withVotes] = await VoteService.addVotes([post], request.user.id);
+    response.json({ post: withVotes }); //ajwad added, works the same just with votes, works like edited line
   } catch (error) {
     next(error);
   }
@@ -135,7 +137,18 @@ blogRouter.get('/profile/:id', async (request, response, next) => {
 blogRouter.get('/posts', async (request, response, next) => {
   try {
     const posts = await PostService.listPosts(request.user.id);
-    response.json({ posts });
+    response.json({ posts: await VoteService.addVotes(posts, request.user.id) }); //ajwad added, works like edited line
+  } catch (error) {
+    next(error);
+  }
+});
+
+// upvote or downvote a published note
+blogRouter.post('/posts/:id/vote', async (request, response, next) => {
+  try {
+    const result = await VoteService.vote(request.params.id, request.user.id, request.body?.type);
+    if (!result) return response.status(404).json({ error: 'Post not found.' });
+    response.json(result);
   } catch (error) {
     next(error);
   }

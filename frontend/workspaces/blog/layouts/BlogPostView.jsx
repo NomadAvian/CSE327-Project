@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createComment, listComments } from "../../../api.js";
 import { renderNote } from "../../../../backend/renderer/RenderStrategy.js";
+import VoteButtons from "../votes/VoteButtons.jsx";
 
 function formatDate(value) {
   if (!value) return "";
@@ -12,7 +13,7 @@ function formatDate(value) {
   });
 }
 
-export default function BlogPostView({ post, onClose }) {
+export default function BlogPostView({ post, onClose, onVoted}) {
   const [comments, setComments] = useState([]);
   const [body, setBody] = useState("");
   const [loading, setLoading] = useState(true);
@@ -86,6 +87,8 @@ export default function BlogPostView({ post, onClose }) {
         dangerouslySetInnerHTML={{ __html: rendered }}
       />
 
+      <VoteButtons post={post} onVoted={onVoted} />
+      
       <section className="blog-comments" aria-labelledby="blog-comments-title">
         <h2 id="blog-comments-title">
           Comments <span>{comments.length}</span>

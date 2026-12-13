@@ -1,4 +1,5 @@
 import bookmarkIcon from "../../../assets/icons/bookmark.svg?raw";
+import VoteButtons from "../votes/VoteButtons.jsx";
 
 function excerptFor(post) {
   if (post.excerpt) return post.excerpt;
@@ -23,7 +24,7 @@ function formatDate(value) {
 }
 
 // The feed list. Tabs, search, and the save prompt live in BlogWorkspace.
-export default function BlogFeedPage({ posts, bookmarkedIds, onRequestSave, onOpenPost }) {
+export default function BlogFeedPage({ posts, bookmarkedIds, onRequestSave, onOpenPost, onVoted}) {
   if (!Array.isArray(posts)) {
     throw new TypeError("BlogFeedPage requires a posts array.");
   }
@@ -71,6 +72,7 @@ export default function BlogFeedPage({ posts, bookmarkedIds, onRequestSave, onOp
                   <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
                   <span className="blog-card__category">{post.category}</span>
                 </p>
+                <VoteButtons post={post} onVoted={onVoted} />
               </div>
 
               <button

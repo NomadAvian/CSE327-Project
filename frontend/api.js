@@ -95,6 +95,9 @@ export async function getPost(postId) {
   const { post } = await request(`/blog/posts/${postId}`);
   return { ...post, publishedAt: post.published_at };
 }
+export function votePost(postId, type) {
+  return request(`/blog/posts/${postId}/vote`, { method: 'POST', body: { type } });
+}
 export async function publishNote(vaultId, noteId, payload = {}) {
   return (await request('/blog/posts/publish', {
     method: 'POST',
