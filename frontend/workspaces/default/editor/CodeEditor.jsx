@@ -90,7 +90,11 @@ export default function CodeEditor({
           title={isPublished ? "Unpublish from blog" : "Make note public"}
           onClick={isPublished ? onUnpublish : onPublish}
         >
-          <img className="toolbar-share-icon" src={shareIcon} alt="" aria-hidden="true" />
+          <img 
+            className= {'toolbar-share-icon${isPublished ? " is-published" : ""}'}
+            src={shareIcon} 
+            alt="" 
+            aria-hidden="true" />
         </button>
       </div>
 

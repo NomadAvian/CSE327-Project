@@ -408,6 +408,10 @@
   height: 16px;
 }
 
+.toolbar-share-icon.is-published{
+  transform: rotate(180deg);
+}
+
 /* Tag menu at the top of a note (Obsidian-style chips + inline input). */
 .tag-bar {
   flex: none;
