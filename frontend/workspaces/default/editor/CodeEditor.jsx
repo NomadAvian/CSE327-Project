@@ -5,6 +5,7 @@ import { createEditorForMode } from "../../../../backend/editor/Editor.js";
 import { MarkdownRenderer } from "../../../../backend/renderer/RenderStrategy.js";
 import { VIEW_MODES } from "../preferences.js";
 import TagBar from "./TagBar.jsx";
+import ExportMenu from "./ExportMenu.jsx";
 import shareIcon from "../../../assets/icons/share.svg";
 
 const SAVE_LABELS = {
@@ -15,6 +16,7 @@ const SAVE_LABELS = {
 
 export default function CodeEditor({
   value = "",
+  title = "",
   onChange,
   tags = [],
   tagSuggestions = [],
@@ -80,6 +82,7 @@ export default function CodeEditor({
             {label}
           </button>
         ))}
+        <ExportMenu title={title} content={content} />
         <button
           type="button"
           className="toolbar-share"

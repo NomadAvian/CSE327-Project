@@ -50,6 +50,7 @@ export default function EditorLayout({
           <CodeEditor
             key={activeNote.id}
             value={activeNote.content}
+            title={activeNote.title}
             onChange={(content) => onChangeContent(activeNote.id, content)}
             tags={Array.isArray(activeNote.tags) ? activeNote.tags : []}
             tagSuggestions={tagSuggestions}
