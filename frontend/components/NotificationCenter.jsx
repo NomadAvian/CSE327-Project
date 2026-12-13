@@ -115,18 +115,37 @@ export default function NotificationCenter() {
 
   return (
     <div className="notification-center">
+      
       <button
         className="notification-bell"
         onClick={() => setOpen((value) => !value)}
         aria-label="Notifications"
+        title="Notifications"
       >
-        ♡
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="5" y="3" width="14" height="18" rx="2" />
+          <path d="M9 3V2" />
+          <path d="M15 3V2" />
+          <path d="M9 8h6" />
+          <path d="M9 12h6" />
+          <path d="M9 16h4" />
+        </svg>
+
         {unreadCount > 0 && (
           <span className="notification-count">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
       </button>
+
 
       {open && (
         <div className="notification-panel">
