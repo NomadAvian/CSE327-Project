@@ -4,6 +4,7 @@ import {
   createNote as createNoteRequest,
   createVault as createVaultRequest,
   deleteFolder as deleteFolderRequest,
+  deleteVault as deleteVaultRequest,
   emptyTrash as emptyTrashRequest,
   getCurrentUser,
   listFolders,
@@ -15,6 +16,7 @@ import {
   publishNote,
   renameFolder as renameFolderRequest,
   renameVault as renameVaultRequest,
+  toggleBookmark,
   updateNote as updateNoteRequest,
   unpublishNote as unpublishNoteRequest,
 } from "../../api.js";
@@ -60,7 +62,6 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saveStatus, setSaveStatus] = useState("idle");
-  const [user, setUser] = useState(null);
 
   const [subject] = useState(() => new WorkspaceSubject());
   const autosaveRef = useRef(null);
@@ -140,12 +141,11 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     setActiveNoteId(null);
   }
 
-  // Step 1: load the user, the vault list, and the first vault.
+  // Step 1: check the session, then load the vault list and the first vault.
   useEffect(() => {
     async function load() {
       try {
-        const { user: currentUser } = await getCurrentUser(); // throws 401 when the user is not logged in
-        setUser(currentUser);
+        await getCurrentUser(); // throws 401 when the user is not logged in
         const vaultList = await listVaults();
         setVaults(vaultList);
         const vault = vaultList[0];
@@ -297,21 +297,63 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     }
   }
 
-  async function deleteNote(note) {
+  async function deleteNote(note, { confirmed = false } = {}) {
+    const isPublic = note.blog_post_status === "published";
+
+    // Typed confirmation fallback. The context menu opens DeleteNotePrompt for
+    // public notes, but any other caller still has to pass this gate.
+    if (isPublic && !confirmed) {
+      const typed = window.prompt(
+        `“${note.title}” has been made public. Deleting this unpublishes the post. Type DELETE to confirm.`,
+      );
+      if (typed !== "DELETE") return;
+      confirmed = true;
+    }
+
+    if (!confirmed) {
+      const message = note.folder_kind === "trash"
+        ? `Permanently delete “${note.title}”?`
+        : `Move “${note.title}” to Trash?`;
+      if (!window.confirm(message)) return;
+    }
+
     try {
       if (note.folder_kind === "trash") {
-        if (!window.confirm(`Permanently delete “${note.title}”?`)) return;
         await savePending(note.id);
         await permanentlyDeleteNote(vaultId, note.id);
         setNotes((current) => current.filter((item) => item.id !== note.id));
         closeTab(note.id);
       } else {
-        if (!window.confirm(`Move “${note.title}” to Trash?`)) return;
         await moveNote(note, trashFolderId);
+        // Trashing a public note unpublishes its post on the server.
+        setNotes((current) => current.map((item) => (
+          item.id === note.id && item.blog_post_status === "published"
+            ? { ...item, blog_post_status: "draft" }
+            : item
+        )));
         closeTab(note.id);
       }
     } catch (err) {
       reportError(err);
+    }
+  }
+
+  // A bookmarked note is only a local copy of a public post. Removing the
+  // bookmark deletes the copy on the server; the public post stays live.
+  async function removeBookmarkedNote(note) {
+    if (!note.source_post_id) return null;
+    if (!window.confirm(`Remove the saved copy of “${note.title}” from this vault? The public post stays on the blog.`)) {
+      return null;
+    }
+
+    try {
+      await toggleBookmark(note.source_post_id);
+      setNotes((current) => current.filter((item) => item.id !== note.id));
+      closeTab(note.id);
+      return true;
+    } catch (err) {
+      reportError(err);
+      return null;
     }
   }
 
@@ -324,13 +366,22 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
       tags: note.tags,
       category,
     });
+    setNotes((current) => current.map((item) => (
+      item.id === note.id
+        ? {
+            ...item,
+            blog_post_id: post.id,
+            blog_post_status: post.status,
+            blog_post_category: post.category,
+          }
+        : item
+    )));
     subject.emit(WorkspaceEvent.NOTE_SAVED, { noteId: note.id });
-    window.location.assign('/blog');
     return post;
   }
 
   async function unpublishNoteFromBlog(note) {
-    if (!window.confirm(`Remove “${note.title}” from the public blog feed? Comments will stay with the post.`)) {
+    if (!window.confirm(`Remove “${note.title}” from the public blog feed? Comments and bookmarks stay.`)) {
       return null;
     }
 
@@ -451,6 +502,34 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     }
   }
 
+  async function deleteVault() {
+    if (vaults.length <= 1) {
+      reportError(null, "Keep at least one vault. Create another vault before deleting this one.");
+      return;
+    }
+
+    const target = vaults.find((item) => String(item.id) === String(vaultId));
+    if (!target) return;
+
+    const typed = window.prompt(
+      `Deleting “${target.name}” deletes every note and folder inside it, and unpublishes its blog posts. This cannot be undone.\n\nType DELETE to confirm.`,
+    );
+    if (typed !== "DELETE") return;
+
+    try {
+      setLoading(true);
+      await saveAll();
+      await deleteVaultRequest(vaultId);
+      const remaining = vaults.filter((item) => String(item.id) !== String(vaultId));
+      setVaults(remaining);
+      await openVault(remaining[0]);
+    } catch (err) {
+      reportError(err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   // ---------- session ----------
 
   async function signOut() {
@@ -476,7 +555,6 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     error,
     loading,
     saveStatus,
-    user,
     // actions
     openNote,
     closeTab,
@@ -496,6 +574,7 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     switchVault,
     createVault,
     renameVault,
+    deleteVault,
     signOut,
   };
 }

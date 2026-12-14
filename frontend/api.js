@@ -34,6 +34,9 @@ export async function createVault(name) {
 export async function renameVault(vaultId, name) {
   return (await request(`/vaults/${vaultId}`, { method: 'PUT', body: { name } })).vault;
 }
+export async function deleteVault(vaultId) {
+  return request(`/vaults/${vaultId}`, { method: 'DELETE' });
+}
 export async function listFolders(vaultId) {
   return (await request(`/vaults/${vaultId}/folders`)).folders;
 }

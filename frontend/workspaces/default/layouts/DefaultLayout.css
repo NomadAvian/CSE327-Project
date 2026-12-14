@@ -164,15 +164,21 @@
 }
 
 .vault-menu .vault-menu-create,
-.vault-menu .vault-menu-rename {
+.vault-menu .vault-menu-rename,
+.vault-menu .vault-menu-delete {
   display: flex;
   align-items: center;
   gap: 8px;
   color: var(--ed-accent);
 }
 
+.vault-menu .vault-menu-delete {
+  color: var(--ed-red);
+}
+
 .vault-menu-create .workspace-icon,
-.vault-menu-rename .workspace-icon {
+.vault-menu-rename .workspace-icon,
+.vault-menu-delete .workspace-icon {
   width: 14px;
   height: 14px;
 }
@@ -182,14 +188,13 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden;
 }
 
 .sidebar-list-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0 0 8px;
+  margin: 0 0 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ed-border);
 }
 
 .sidebar-list-heading h2 {
@@ -203,8 +208,12 @@
 
 .note-tree {
   display: grid;
+  flex: 1;
   align-content: start;
   gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .tree-row {
@@ -357,39 +366,102 @@
   margin-right: 0;
 }
 
-.editor-remote-badge {
+/* Status badge at the top left of the editor: Bookmarked or Public, never both. */
+.editor-status {
+  position: relative;
+}
+
+.editor-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border: 1px solid #3b5b7a;
+  gap: 3px;
+  padding: 2px 7px;
+  border: 1px solid;
   border-radius: 999px;
-  background: #61afef1a;
-  color: var(--ed-accent);
-  font-size: 0.68rem;
+  font-family: inherit;
+  font-size: 0.62rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
+  cursor: pointer;
 }
 
-.editor-remote-badge::before {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  content: "";
-}
-
-.editor-published-badge {
-  padding: 3px 9px;
-  border: 1px solid color-mix(in srgb, var(--ed-accent) 45%, var(--ed-border));
-  border-radius: 999px;
+.editor-badge--published {
+  border-color: color-mix(in srgb, var(--ed-accent) 45%, var(--ed-border));
   background: color-mix(in srgb, var(--ed-accent) 12%, transparent);
   color: var(--ed-accent);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+}
+
+.editor-badge--published:hover {
+  background: color-mix(in srgb, var(--ed-accent) 20%, transparent);
+}
+
+.editor-badge--bookmarked {
+  border-color: #3b5b7a;
+  background: #61afef1a;
+  color: var(--ed-accent);
+}
+
+.editor-badge--bookmarked:hover {
+  background: #61afef2e;
+}
+
+.editor-badge:focus-visible,
+.editor-status-menu button:focus-visible {
+  outline: 2px solid var(--ed-accent);
+  outline-offset: 2px;
+}
+
+.editor-badge__caret {
+  width: 10px;
+  height: 10px;
+  opacity: 0.75;
+  transition: transform 0.15s ease;
+}
+
+.editor-badge[aria-expanded="true"] .editor-badge__caret {
+  transform: rotate(90deg);
+}
+
+.editor-status-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  min-width: 168px;
+  padding: 4px;
+  border: 1px solid var(--ed-border);
+  border-radius: 8px;
+  background: var(--ed-chrome);
+  box-shadow: 0 10px 24px #0008;
+}
+
+.editor-status-menu button {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ed-text);
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.editor-status-menu button:hover {
+  background: var(--ed-hover);
+  color: var(--ed-text-strong);
+}
+
+.editor-status-menu button.is-danger {
+  color: var(--ed-red);
+}
+
+.editor-status-menu button.is-danger:hover {
+  background: color-mix(in srgb, var(--ed-red) 14%, transparent);
+  color: var(--ed-red);
 }
 
 .editor-toolbar .toolbar-share {
@@ -403,13 +475,23 @@
   color: var(--ed-text-muted);
 }
 
+.editor-toolbar-divider {
+  flex: none;
+  align-self: center;
+  width: 1px;
+  height: 20px;
+  margin: 0 6px;
+  background: var(--ed-border);
+}
+
 .toolbar-share-icon {
   width: 16px;
   height: 16px;
 }
 
-.toolbar-share-icon.is-published{
-  transform: rotate(180deg);
+.editor-toolbar .toolbar-share.is-published {
+  border-color: color-mix(in srgb, var(--ed-accent) 55%, var(--ed-border));
+  color: var(--ed-accent);
 }
 
 /* Tag menu at the top of a note (Obsidian-style chips + inline input). */
@@ -677,7 +759,8 @@
   font-weight: 600;
 }
 
-.publish-form select {
+.publish-form select,
+.delete-prompt__input {
   min-height: 40px;
   padding: 8px 10px;
   border: 1px solid var(--ed-border);
@@ -687,7 +770,13 @@
   font: inherit;
 }
 
+.delete-prompt__input {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
 .publish-form select:focus-visible,
+.delete-prompt__input:focus-visible,
 .publish-actions button:focus-visible,
 .publish-close:focus-visible {
   outline: 2px solid var(--ed-accent);
@@ -722,6 +811,11 @@
   background: var(--ed-accent);
   color: #0d1117;
   font-weight: 600;
+}
+
+.publish-actions .publish-submit.is-danger {
+  border-color: var(--ed-red);
+  background: var(--ed-red);
 }
 
 .publish-actions button:disabled,
@@ -800,29 +894,6 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-.settings-account {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-}
-
-.settings-account div {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.settings-account dt {
-  color: var(--ed-text-muted);
-}
-
-.settings-account dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-  color: var(--ed-text-strong);
-  text-align: right;
 }
 
 .settings-field {
@@ -965,30 +1036,75 @@
   }
 }
 
+/* Search field and the New note button, side by side. */
+.sidebar-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .sidebar-search-trigger {
   display: flex;
   flex: 1;
   min-width: 0;
+  height: 38px;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 0 10px;
   border: 1px solid var(--ed-border);
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--ed-bg);
   color: var(--ed-text-muted);
   font: inherit;
   font-size: 0.85rem;
   text-align: left;
   cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.sidebar-search-trigger .workspace-icon {
+  width: 15px;
+  height: 15px;
+  opacity: 0.85;
+}
+
+.sidebar-search-trigger span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar-search-trigger:hover {
-  background: var(--ed-hover);
   border-color: var(--ed-accent);
+  color: var(--ed-text-strong);
 }
 
-.sidebar-search-trigger span:first-child {
-  font-size: 20px;
+.sidebar-search-add {
+  display: grid;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid var(--ed-border);
+  border-radius: 8px;
+  background: var(--ed-bg);
+  color: var(--ed-text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.sidebar-search-add:hover {
+  border-color: var(--ed-accent);
+  background: var(--ed-hover);
+  color: var(--ed-text-strong);
+}
+
+.sidebar-search-trigger:focus-visible,
+.sidebar-search-add:focus-visible {
+  outline: 2px solid var(--ed-accent);
+  outline-offset: 2px;
 }
 /* Export dropdown in the editor toolbar. */
 .export-menu {

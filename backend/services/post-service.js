@@ -50,18 +50,6 @@ export const PostService = {
     return { ...rows[0], tags: parseTags(rows[0].tags) };
   },
 
-  async createPost(_payload) {
-    throw new Error('Not implemented');
-  },
-
-  async updatePost(_id, _payload) {
-    throw new Error('Not implemented');
-  },
-
-  async deletePost(_id) {
-    throw new Error('Not implemented');
-  },
-
   async publishPost(authorId, vaultId, noteId, payload = {}) {
     if (!/^\d+$/.test(String(vaultId)) || !/^\d+$/.test(String(noteId))) return null;
 

@@ -1,4 +1,3 @@
-
 .notification-center {
   position: fixed;
   bottom: 20px;
@@ -13,18 +12,24 @@
   justify-content: center;
   width: 48px;
   height: 48px;
-  border: 1px solid #c4c4c4;
+  border: 1px solid var(--ed-border);
   border-radius: 12px;
-  background: #e5e5e5;
-  color: #333;
+  background: var(--ed-chrome);
+  color: var(--ed-text);
   cursor: pointer;
-  transition: background 0.2s ease, transform 0.2s ease;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  box-shadow: 0 3px 10px #0006;
 }
 
 .notification-bell:hover {
-  background: #d4d4d4;
+  background: var(--ed-hover);
+  color: var(--ed-text-strong);
   transform: translateY(-2px);
+}
+
+.notification-bell:focus-visible {
+  outline: 2px solid var(--ed-accent);
+  outline-offset: 2px;
 }
 
 .notification-bell svg {
@@ -36,17 +41,18 @@
   position: absolute;
   top: -6px;
   right: -6px;
-  min-width: 19px;
-  height: 19px;
-  padding: 0 4px;
-  border-radius: 12px;
-  background: #555;
-  color: white;
-  font-size: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #e5e5e5;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  border: 2px solid var(--ed-chrome);
+  border-radius: 12px;
+  background: var(--ed-red);
+  color: #0d1117;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .notification-panel {
@@ -57,37 +63,44 @@
   width: 340px;
   max-height: 420px;
   overflow-y: auto;
-  background: #eeeeee;
-  color: #333;
-  border: 1px solid #c8c8c8;
+  border: 1px solid var(--ed-border);
   border-radius: 12px;
-  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.18);
+  background: var(--ed-chrome);
+  color: var(--ed-text);
+  box-shadow: 0 5px 20px #0008;
 }
 
 .notification-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 14px;
-  background: #dedede;
-  border-bottom: 1px solid #c8c8c8;
-  color: #292929;
-  position: sticky;
-  top: 0;
-  z-index: 1;
+  border-bottom: 1px solid var(--ed-border);
+  background: var(--ed-chrome);
+  color: var(--ed-text-strong);
 }
 
 .notification-header button {
   border: none;
   background: none;
-  color: #555;
-  cursor: pointer;
+  color: var(--ed-text-muted);
+  font: inherit;
   font-size: 12px;
+  cursor: pointer;
 }
 
 .notification-header button:hover {
-  color: #111;
+  color: var(--ed-accent);
   text-decoration: underline;
+}
+
+.notification-header button:focus-visible,
+.notification-item:focus-visible {
+  outline: 2px solid var(--ed-accent);
+  outline-offset: -2px;
 }
 
 .notification-item {
@@ -97,35 +110,37 @@
   width: 100%;
   padding: 13px;
   border: none;
-  border-bottom: 1px solid #d2d2d2;
+  border-bottom: 1px solid var(--ed-border);
+  background: transparent;
+  color: var(--ed-text);
   text-align: left;
-  color: #333;
+  font: inherit;
   cursor: pointer;
   transition: background 0.2s ease;
 }
 
 .notification-item.unread {
-  background: #dedede;
+  background: var(--ed-hover);
   font-weight: 500;
 }
 
 .notification-item.read {
-  background: #eeeeee;
+  background: transparent;
 }
 
 .notification-item:hover {
-  background: #d2d2d2;
+  background: var(--ed-raised);
 }
 
 .notification-item small {
-  color: #777;
+  color: var(--ed-text-muted);
   font-size: 11px;
 }
 
 .notification-empty {
   padding: 20px;
+  color: var(--ed-text-muted);
   text-align: center;
-  color: #777;
 }
 
 .notification-popup {
@@ -133,24 +148,24 @@
   bottom: 20px;
   right: 84px;
   left: auto;
+  z-index: 1001;
   width: 300px;
   padding: 15px;
-  background: #eeeeee;
-  color: #333;
-  border: 1px solid #c8c8c8;
+  border: 1px solid var(--ed-border);
   border-radius: 10px;
-  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.18);
-  z-index: 1001;
+  background: var(--ed-chrome);
+  color: var(--ed-text);
+  box-shadow: 0 5px 20px #0008;
 }
 
 .notification-popup strong {
-  color: #292929;
+  color: var(--ed-text-strong);
 }
 
 .notification-popup p {
   margin-bottom: 0;
+  color: var(--ed-text-muted);
   font-size: 13px;
-  color: #555;
 }
 
 @media (max-width: 400px) {

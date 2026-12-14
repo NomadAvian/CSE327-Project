@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { markdown } from "@codemirror/lang-markdown";
 import { createEditorForMode } from "../../../../backend/editor/Editor.js";
@@ -7,6 +7,8 @@ import { VIEW_MODES } from "../preferences.js";
 import TagBar from "./TagBar.jsx";
 import ExportMenu from "./ExportMenu.jsx";
 import shareIcon from "../../../assets/icons/share.svg";
+import refreshIcon from "../../../assets/icons/refresh.svg";
+import chevronIcon from "../../../assets/icons/chevron.svg";
 
 const SAVE_LABELS = {
   saving: "Saving…",
@@ -27,13 +29,33 @@ export default function CodeEditor({
   sourcePostId = null,
   onPublish,
   onUnpublish,
+  onRemoveBookmark,
   isPublished = false,
 }) {
   const [mode, setMode] = useState(defaultViewMode);
+  const [statusMenuOpen, setStatusMenuOpen] = useState(false);
+  const statusMenuRef = useRef(null);
 
   useEffect(() => {
     setMode(defaultViewMode);
   }, [defaultViewMode]);
+
+  useEffect(() => {
+    if (!isPublished && !sourcePostId) setStatusMenuOpen(false);
+  }, [isPublished, sourcePostId]);
+
+  useEffect(() => {
+    if (!statusMenuOpen) return undefined;
+
+    function handlePointerDown(event) {
+      if (!statusMenuRef.current?.contains(event.target)) {
+        setStatusMenuOpen(false);
+      }
+    }
+
+    window.addEventListener("pointerdown", handlePointerDown);
+    return () => window.removeEventListener("pointerdown", handlePointerDown);
+  }, [statusMenuOpen]);
 
   const editor = useMemo(() => createEditorForMode(mode, new MarkdownRenderer()), [mode]);
 
@@ -58,15 +80,93 @@ export default function CodeEditor({
     >
       <div className="editor-toolbar" role="group" aria-label="Note view mode">
         <div className="editor-toolbar-left">
-          {sourcePostId && (
-            <span
-              className="editor-remote-badge"
-              title={`Linked to blog post #${sourcePostId}. Changes can sync from the original.`}
-            >
-              Remote
-            </span>
-          )}
-          {isPublished && <span className="editor-published-badge">Public</span>}
+          {isPublished ? (
+            <div className="editor-status" ref={statusMenuRef}>
+              <button
+                type="button"
+                className="editor-badge editor-badge--published"
+                aria-haspopup="menu"
+                aria-expanded={statusMenuOpen}
+                title="Published to the blog. Manage the post."
+                onClick={() => setStatusMenuOpen((open) => !open)}
+              >
+                Public
+                <img
+                  className="editor-badge__caret"
+                  src={chevronIcon}
+                  alt=""
+                  aria-hidden="true"
+                />
+              </button>
+              {statusMenuOpen && (
+                <div
+                  className="editor-status-menu"
+                  role="menu"
+                  aria-label="Published post actions"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="is-danger"
+                    onClick={() => {
+                      setStatusMenuOpen(false);
+                      onUnpublish?.();
+                    }}
+                  >
+                    Unpublish from blog
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : sourcePostId ? (
+            <div className="editor-status" ref={statusMenuRef}>
+              <button
+                type="button"
+                className="editor-badge editor-badge--bookmarked"
+                aria-haspopup="menu"
+                aria-expanded={statusMenuOpen}
+                title={`Saved from blog post #${sourcePostId}. The public post stays on the blog.`}
+                onClick={() => setStatusMenuOpen((open) => !open)}
+              >
+                Bookmarked
+                <img
+                  className="editor-badge__caret"
+                  src={chevronIcon}
+                  alt=""
+                  aria-hidden="true"
+                />
+              </button>
+              {statusMenuOpen && (
+                <div
+                  className="editor-status-menu"
+                  role="menu"
+                  aria-label="Bookmarked note actions"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setStatusMenuOpen(false);
+                      window.location.assign(`/blog?post=${sourcePostId}`);
+                    }}
+                  >
+                    View original post
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="is-danger"
+                    onClick={() => {
+                      setStatusMenuOpen(false);
+                      onRemoveBookmark?.();
+                    }}
+                  >
+                    Remove bookmark
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : null}
           {SAVE_LABELS[saveStatus] && (
             <span className="editor-save-status" role="status">{SAVE_LABELS[saveStatus]}</span>
           )}
@@ -82,19 +182,25 @@ export default function CodeEditor({
             {label}
           </button>
         ))}
+        <span
+          className="editor-toolbar-divider"
+          role="separator"
+          aria-orientation="vertical"
+        />
         <ExportMenu title={title} content={content} />
         <button
           type="button"
-          className="toolbar-share"
-          aria-label={isPublished ? "Remove note from public blog feed" : "Make note public"}
-          title={isPublished ? "Unpublish from blog" : "Make note public"}
-          onClick={isPublished ? onUnpublish : onPublish}
+          className={`toolbar-share${isPublished ? " is-published" : ""}`}
+          aria-label={isPublished ? "Update blog post" : "Publish note to the blog"}
+          title={isPublished ? "Update the published post" : "Publish to blog"}
+          onClick={onPublish}
         >
-          <img 
-            className= {'toolbar-share-icon${isPublished ? " is-published" : ""}'}
-            src={shareIcon} 
-            alt="" 
-            aria-hidden="true" />
+          <img
+            className="toolbar-share-icon"
+            src={isPublished ? refreshIcon : shareIcon}
+            alt=""
+            aria-hidden="true"
+          />
         </button>
       </div>
 

@@ -7,6 +7,8 @@ import noteIcon from "../../../assets/icons/note.svg";
 import plusIcon from "../../../assets/icons/plus.svg";
 import chevronIcon from "../../../assets/icons/chevron.svg";
 import pencilIcon from "../../../assets/icons/pencil.svg";
+import searchIcon from "../../../assets/icons/search.svg";
+import trashIcon from "../../../assets/icons/trash.svg";
 
 const icons = {
   globe: globeIcon,
@@ -17,6 +19,8 @@ const icons = {
   plus: plusIcon,
   chevron: chevronIcon,
   pencil: pencilIcon,
+  search: searchIcon,
+  trash: trashIcon,
 };
 
 function Icon({ name }) {
@@ -34,6 +38,7 @@ export default function SidebarLayout({
   onSelectVault,
   onCreateVault,
   onRenameVault,
+  onDeleteVault,
   notes,
   folders,
   rootFolderId,
@@ -179,29 +184,36 @@ export default function SidebarLayout({
                 <Icon name="pencil" />
                 <span>Rename Vault</span>
               </button>
+              <div className="vault-menu-divider" role="separator" />
+              <button type="button" role="menuitem" className="vault-menu-delete" onClick={onDeleteVault}>
+                <Icon name="trash" />
+                <span>Delete Vault</span>
+              </button>
             </div>
           )}
         </div>
 
         <div className="sidebar-list">
           <div className="sidebar-list-heading">
-            <button
-              type="button"
-              className="sidebar-search-trigger"
-              onClick={onOpenSearch}
-            >
-              <span>⌕</span>
-              <span>Search notes...</span>
-            </button>
-            <button
-              type="button"
-              className="workspace-icon-button"
-              aria-label="New note"
-              title="New note"
-              onClick={onCreateNote}
-            >
-              <Icon name="plus" />
-            </button>
+            <div className="sidebar-search">
+              <button
+                type="button"
+                className="sidebar-search-trigger"
+                onClick={onOpenSearch}
+              >
+                <Icon name="search" />
+                <span>Search notes...</span>
+              </button>
+              <button
+                type="button"
+                className="sidebar-search-add"
+                aria-label="New note"
+                title="New note"
+                onClick={onCreateNote}
+              >
+                <Icon name="plus" />
+              </button>
+            </div>
           </div>
 
           <nav className="note-tree" aria-label="Notes">

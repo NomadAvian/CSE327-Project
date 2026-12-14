@@ -28,6 +28,12 @@ vaultsRouter.put('/:vaultId', async (request, response) => {
   response.json({ vault });
 });
 
+vaultsRouter.delete('/:vaultId', async (request, response) => {
+  const deleted = await VaultService.deleteVault(request.user.id, request.params.vaultId);
+  if (!deleted) return response.status(404).json({ error: 'Vault not found.' });
+  response.status(204).end();
+});
+
 vaultsRouter.get('/:vaultId/folders', async (request, response) => {
   const folders = await FolderService.listFolders(request.user.id, request.params.vaultId);
   if (!folders) return response.status(404).json({ error: 'Vault not found.' });

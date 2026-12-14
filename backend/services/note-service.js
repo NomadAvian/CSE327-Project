@@ -4,6 +4,7 @@ import { FolderRepository } from '../repositories/folder-repository.js';
 import { NoteRepository } from '../repositories/note-repository.js';
 import { VaultRepository } from '../repositories/vault-repository.js';
 import { notificationEvents } from './notification-events.js';
+import { PostService } from './post-service.js';
 const formats = new Set(['markdown', 'plaintext', 'html']);
 function inputError(message, status = 400) {
   const error = new Error(message);
@@ -54,7 +55,7 @@ export const NoteService = {
     return NoteRepository.findNote(vaultId, result.insertId);
   },
 
-  
+
   async updateNote(ownerId, vaultId, noteId, payload) {
     const existing = await this.readNote(ownerId, vaultId, noteId);
 
@@ -132,6 +133,11 @@ export const NoteService = {
     const destination = await FolderRepository.findFolder(vaultId, toFolderId);
     if (!destination) throw inputError('Destination folder must be in the same vault.');
 
+    // trashing a note takes its published post off the feed, keeps comments + upvote in cache
+    if (destination.kind === 'trash' && note.folder_kind !== 'trash') {
+      await PostService.unpublishPost(ownerId, vaultId, noteId);
+    }
+
     await getPool().execute(
       'UPDATE notes SET folder_id = ? WHERE vault_id = ? AND id = ?',
       [destination.id, vaultId, noteId],
@@ -146,6 +152,8 @@ export const NoteService = {
       throw inputError('Move the note to Trash before permanently deleting it.', 409);
     }
 
+    await PostService.unpublishPost(ownerId, vaultId, noteId);
+
     const [result] = await getPool().execute(
       'DELETE FROM notes WHERE vault_id = ? AND id = ?',
       [vaultId, noteId],
@@ -157,6 +165,14 @@ export const NoteService = {
     if (!await VaultRepository.findOwnedVault(vaultId, ownerId)) return null;
     const trash = await FolderRepository.findTrashFolder(vaultId);
     if (!trash) return 0;
+
+    const [notes] = await getPool().execute(
+      'SELECT id FROM notes WHERE vault_id = ? AND folder_id = ?',
+      [vaultId, trash.id],
+    );
+    for (const note of notes) {
+      await PostService.unpublishPost(ownerId, vaultId, note.id);
+    }
 
     const [result] = await getPool().execute(
       'DELETE FROM notes WHERE vault_id = ? AND folder_id = ?',

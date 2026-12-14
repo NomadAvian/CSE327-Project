@@ -28,10 +28,32 @@ export default function NotificationCenter() {
   const [open, setOpen] = useState(false);
   const [popup, setPopup] = useState(null);
   const knownIds = useRef(new Set());
+  const rootRef = useRef(null);
 
   const unreadCount = notifications.filter(
     (notification) => !notification.read_at
   ).length;
+
+  // The bell only opens the panel. Outside clicks and Escape close it.
+  useEffect(() => {
+    if (!open) return undefined;
+
+    function handlePointerDown(event) {
+      if (!rootRef.current?.contains(event.target)) setOpen(false);
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') setOpen(false);
+    }
+
+    window.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
 
   useEffect(() => {
     let active = true;
@@ -114,12 +136,14 @@ export default function NotificationCenter() {
   }
 
   return (
-    <div className="notification-center">
+    <div className="notification-center" ref={rootRef}>
       
       <button
         className="notification-bell"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => setOpen(true)}
         aria-label="Notifications"
+        aria-haspopup="true"
+        aria-expanded={open}
         title="Notifications"
       >
         <svg

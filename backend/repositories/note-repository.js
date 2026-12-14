@@ -1,6 +1,6 @@
 import { getPool } from '../src/config/db.js';
 
-const fields = 'n.id, n.vault_id, n.folder_id, n.source_post_id, n.title, n.content, n.format, n.tags, n.created_at, n.updated_at, f.name AS folder_name, f.kind AS folder_kind, p.id AS blog_post_id, p.status AS blog_post_status';
+const fields = 'n.id, n.vault_id, n.folder_id, n.source_post_id, n.title, n.content, n.format, n.tags, n.created_at, n.updated_at, f.name AS folder_name, f.kind AS folder_kind, p.id AS blog_post_id, p.status AS blog_post_status, p.category AS blog_post_category';
 const joins = `JOIN folders f ON f.vault_id = n.vault_id AND f.id = n.folder_id
   LEFT JOIN blog_posts p ON p.id = (
     SELECT MAX(bp.id)

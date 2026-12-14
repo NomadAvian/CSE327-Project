@@ -14,6 +14,7 @@ export default function EditorLayout({
   tagSuggestions,
   onPublishNote,
   onUnpublishNote,
+  onRemoveBookmarkNote,
   saveStatus,
   defaultViewMode,
   editorFontSize,
@@ -58,6 +59,7 @@ export default function EditorLayout({
             saveStatus={saveStatus}
             onPublish={() => onPublishNote?.(activeNote)}
             onUnpublish={() => onUnpublishNote?.(activeNote)}
+            onRemoveBookmark={() => onRemoveBookmarkNote?.(activeNote)}
             isPublished={activeNote.blog_post_status === "published"}
             defaultViewMode={defaultViewMode}
             editorFontSize={editorFontSize}

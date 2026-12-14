@@ -94,8 +94,9 @@ export default function BlogPostView({ post, onClose, onVoted}) {
         dangerouslySetInnerHTML={{ __html: rendered }}
       />
 
-      <VoteButtons post={post} onVoted={onVoted} />
-      
+      <div className="blog-post-view__votes">
+        <VoteButtons post={post} onVoted={onVoted} />
+      </div>
       <section className="blog-comments" aria-labelledby="blog-comments-title">
         <h2 id="blog-comments-title">
           Comments <span>{comments.length}</span>

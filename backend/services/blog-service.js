@@ -8,9 +8,6 @@ import { SocialService } from './social-service.js';
 export const BlogService = {
   listPosts: (...args) => PostService.listPosts(...args),
   readPost: (...args) => PostService.readPost(...args),
-  createPost: (...args) => PostService.createPost(...args),
-  updatePost: (...args) => PostService.updatePost(...args),
-  deletePost: (...args) => PostService.deletePost(...args),
   publishPost: (...args) => PostService.publishPost(...args),
   votePost: (...args) => PostService.votePost(...args),
   listComments: (...args) => PostService.listComments(...args),
