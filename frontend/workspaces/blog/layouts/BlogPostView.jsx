@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { createComment, listComments } from "../../../api.js";
 import { renderNote } from "../../../../backend/renderer/RenderStrategy.js";
-import VoteButtons from "../votes/VoteButtons.jsx";
 
 function formatDate(value) {
   if (!value) return "";
@@ -13,27 +12,7 @@ function formatDate(value) {
   });
 }
 
-function renderPostContent(content, format, title) {
-  const rendered = renderNote(content ?? "", format ?? "markdown");
-  const document = new DOMParser().parseFromString(rendered, "text/html");
-  const firstContentNode = [...document.body.childNodes].find((node) => {
-    if (node.nodeType === Node.TEXT_NODE) return Boolean(node.textContent.trim());
-    return node.nodeType !== Node.COMMENT_NODE;
-  });
-
-  if (
-    firstContentNode instanceof Element &&
-    /^H[1-6]$/.test(firstContentNode.tagName) &&
-    firstContentNode.textContent.trim().replace(/\s+/g, " ").toLowerCase() ===
-      String(title ?? "").trim().replace(/\s+/g, " ").toLowerCase()
-  ) {
-    firstContentNode.remove();
-  }
-
-  return document.body.innerHTML;
-}
-
-export default function BlogPostView({ post, onClose, onVoted}) {
+export default function BlogPostView({ post, onClose }) {
   const [comments, setComments] = useState([]);
   const [body, setBody] = useState("");
   const [loading, setLoading] = useState(true);
@@ -77,7 +56,7 @@ export default function BlogPostView({ post, onClose, onVoted}) {
     }
   }
 
-  const rendered = renderPostContent(post.content, post.format, post.title);
+  const rendered = renderNote(post.content ?? "", post.format ?? "markdown");
 
   return (
     <article className="blog-post-view">
@@ -101,22 +80,12 @@ export default function BlogPostView({ post, onClose, onVoted}) {
           <> · <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time></>
         )}
       </p>
-      {Array.isArray(post.tags) && post.tags.length > 0 && (
-        <ul className="blog-post-view__tags" aria-label="Tags">
-          {post.tags.map((tag) => (
-            <li className="blog-tag" key={tag}>{tag}</li>
-          ))}
-        </ul>
-      )}
 
       <div
         className="blog-post-view__content"
         dangerouslySetInnerHTML={{ __html: rendered }}
       />
 
-      <div className="blog-post-view__votes">
-        <VoteButtons post={post} onVoted={onVoted} />
-      </div>
       <section className="blog-comments" aria-labelledby="blog-comments-title">
         <h2 id="blog-comments-title">
           Comments <span>{comments.length}</span>

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { AuthService } from '../../services/auth-service.js';
-import { SESSION_TTL, SessionManager } from '../../session/SessionManager.js';
+import { SESSION_TTL_MS, SessionManager } from '../../session/SessionManager.js';
 
 export const authRouter = Router();
 
@@ -15,7 +15,7 @@ function readSessionCookie(request) {
 
 function setSessionCookie(response, token) {
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  const maxAge = Math.floor(SESSION_TTL / 1000);
+  const maxAge = Math.floor(SESSION_TTL_MS / 1000);
   response.setHeader(
     'Set-Cookie',
     `${COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`,

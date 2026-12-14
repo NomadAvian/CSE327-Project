@@ -1,42 +1,29 @@
+// Singleton pattern: one shared session store for the whole API process
 import { randomUUID } from 'node:crypto';
 import { Subject } from '../models/Observer.js';
-import { SessionAuditObserver } from './SessionAuditObserver.js';
-import { logger } from '../utils/logger.js';
 
-// enum of session states
-export const SessionEvent = Object.freeze({
-  CREATED: 'CREATED',
-  DESTROYED: 'DESTROYED',
-  EXPIRED: 'EXPIRED',
-});
+export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7days
+const SWEEP_INTERVAL_MS = 60 * 1000; // 60s
 
-export const SESSION_TTL = 7 * 24 * 60 * 60 * 1000; // 7days
-const EXPIRY_CHECK_INTERVAL = 5 * 60 * 1000; // 5min
-
-// singleton session manager
-// also a subject which publishes session events to session audit observer
 export class SessionManager extends Subject {
   static #instance = null;
   #sessions = new Map();
 
-  constructor(ttlMs = SESSION_TTL) {
+  constructor(ttlMs = SESSION_TTL_MS) {
     if (SessionManager.#instance) {
       throw new Error('SessionManager is a singleton. Use SessionManager.getInstance().');
     }
 
     super();
-    this.subscribe(new SessionAuditObserver()); // subscribe to session logger
     this.ttlMs = ttlMs;
-    this.expiryTimer = setInterval(() => this.removeExpiredSessions(), EXPIRY_CHECK_INTERVAL);
-    this.expiryTimer.unref(); // lets the server close w/o waiting for expiry time completion
+    this.sweepTimer = setInterval(() => this.sweepExpired(), SWEEP_INTERVAL_MS);
+    this.sweepTimer.unref();
 
     SessionManager.#instance = this;
   }
 
   static getInstance() {
-    if (SessionManager.#instance === null) {
-      SessionManager.#instance = new SessionManager();
-    }
+    SessionManager.#instance ??= new SessionManager();
     return SessionManager.#instance;
   }
 
@@ -47,9 +34,8 @@ export class SessionManager extends Subject {
     }
 
     const id = randomUUID();
-    const expiresAt = Date.now() + this.ttlMs;
-    this.#sessions.set(id, { userId, expiresAt });
-    this.#logSessionEvent({ type: SessionEvent.CREATED, userId, expiresAt });
+    this.#sessions.set(id, { userId, expiresAt: Date.now() + this.ttlMs });
+    this.emit('session:created', { id, userId });
     return id;
   }
 
@@ -70,11 +56,11 @@ export class SessionManager extends Subject {
     if (!session) return false;
 
     this.#sessions.delete(id);
-    this.#logSessionEvent({ type: SessionEvent.DESTROYED, userId: session.userId });
+    this.emit('session:destroyed', { id, userId: session.userId });
     return true;
   }
 
-  removeExpiredSessions() {
+  sweepExpired() {
     const now = Date.now();
     for (const [id, session] of this.#sessions) {
       if (session.expiresAt <= now) this.expire(id);
@@ -86,14 +72,18 @@ export class SessionManager extends Subject {
     if (!session) return;
 
     this.#sessions.delete(id);
-    this.#logSessionEvent({ type: SessionEvent.EXPIRED, userId: session.userId });
+    this.emit('session:expired', { id, userId: session.userId });
   }
 
   get size() {
     return this.#sessions.size;
   }
 
-  #logSessionEvent(event) {
-      this.notify(event);
+  emit(type, payload) {
+    try {
+      this.notify({ type, ...payload });
+    } catch (error) {
+      console.error('Session observer failed:', error);
+    }
   }
 }

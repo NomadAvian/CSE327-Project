@@ -36,4 +36,8 @@ export const ProfileService = {
       isSelf,
     };
   },
+
+  async updateProfile(_payload) {
+    throw new Error('Not implemented');
+  },
 };

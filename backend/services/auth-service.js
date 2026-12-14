@@ -1,5 +1,5 @@
 import { getPool } from '../src/config/db.js';
-import { hashPassword, verifyPassword } from '../utils/password.js';
+import { hashPassword, verifyPassword } from './password.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

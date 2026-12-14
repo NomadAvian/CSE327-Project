@@ -1,6 +1,5 @@
 import { getPool } from '../src/config/db.js';
 import { VaultRepository } from '../repositories/vault-repository.js';
-import { PostService } from './post-service.js';
 
 function inputError(message, status = 400) {
   const error = new Error(message);
@@ -94,60 +93,5 @@ export const VaultService = {
     }
 
     return { id: Number(vaultId), name: name.trim() };
-  },
-
-  // Deletes the vault with every folder and note inside it. Posts backed by
-  // those notes come off the blog feed first, so no orphan stays published.
-  async deleteVault(ownerId, vaultId) {
-    if (!/^\d+$/.test(String(vaultId))) return false;
-    if (!await VaultRepository.findOwnedVault(vaultId, ownerId)) return false;
-
-    const [notes] = await getPool().execute(
-      'SELECT id FROM notes WHERE vault_id = ?',
-      [vaultId],
-    );
-    for (const note of notes) {
-      await PostService.unpublishPost(ownerId, vaultId, note.id);
-    }
-
-    const connection = await getPool().getConnection();
-    try {
-      await connection.beginTransaction();
-
-      await connection.execute('DELETE FROM notes WHERE vault_id = ?', [vaultId]);
-
-      // Folders reference their parents, so children go first.
-      const [folders] = await connection.execute(
-        `WITH RECURSIVE tree AS (
-           SELECT id, 0 AS depth
-           FROM folders
-           WHERE vault_id = ? AND parent_folder_id IS NULL
-           UNION ALL
-           SELECT f.id, t.depth + 1
-           FROM folders f
-           JOIN tree t ON f.vault_id = ? AND f.parent_folder_id = t.id
-         )
-         SELECT id FROM tree ORDER BY depth DESC`,
-        [vaultId, vaultId],
-      );
-      for (const folder of folders) {
-        await connection.execute(
-          'DELETE FROM folders WHERE vault_id = ? AND id = ?',
-          [vaultId, folder.id],
-        );
-      }
-
-      const [result] = await connection.execute(
-        'DELETE FROM vaults WHERE id = ? AND owner_id = ?',
-        [vaultId, ownerId],
-      );
-      await connection.commit();
-      return result.affectedRows > 0;
-    } catch (error) {
-      await connection.rollback();
-      throw error;
-    } finally {
-      connection.release();
-    }
   },
 };

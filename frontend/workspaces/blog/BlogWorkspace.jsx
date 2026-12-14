@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import BlogFeedPage from "./layouts/BlogFeedPage.jsx";
 import BlogPostView from "./layouts/BlogPostView.jsx";
 import SavePrompt from "./layouts/SavePrompt.jsx";
-import { searchPosts } from "../../../backend/search/RemoteNoteSearch.js";
+import { searchPosts } from "../../../backend/search/SearchStrategy.js";
 import { getPost, listFollowing, listPosts, listVaults, toggleBookmark } from "../../api.js";
 import "./layouts/BlogFeedPage.css";
 
@@ -55,17 +55,6 @@ export default function BlogWorkspace() {
         setBookmarkedIds(
           new Set(postList.filter((post) => post.bookmarked).map((post) => post.id)),
         );
-
-        // opened from a notification: /blog?post=<id>
-        const postId = new URLSearchParams(window.location.search).get("post");
-        if (postId) {
-          try {
-            const fullPost = await getPost(postId);
-            if (!cancelled) setSelectedPost(fullPost);
-          } catch {
-            if (!cancelled) setError("That post is no longer available.");
-          }
-        }
       } catch (err) {
         if (cancelled) return;
         if (err.status === 401) {
@@ -100,13 +89,6 @@ export default function BlogWorkspace() {
     if (category) list = searchPosts(list, category, "category");
     return searchPosts(list, query, searchMode);
   }, [posts, tab, category, query, searchMode, bookmarkedIds]);
-
-    // keep the feed and the open post showing the same counts
-  function applyVote(result) {
-    const update = (post) => (post.id === result.id ? { ...post, ...result } : post);
-    setPosts((current) => current.map(update));
-    setSelectedPost((current) => current && update(current));
-  }
 
   async function openPost(post) {
     try {
@@ -181,7 +163,6 @@ export default function BlogWorkspace() {
             <BlogPostView
               post={selectedPost}
               onClose={() => setSelectedPost(null)}
-              onVoted={applyVote}
             />
           ) : (
             <>
@@ -193,7 +174,6 @@ export default function BlogWorkspace() {
                   bookmarkedIds={bookmarkedIds}
                   onRequestSave={setPendingPost}
                   onOpenPost={openPost}
-                  onVoted={applyVote}
                 />
               )}
             </>

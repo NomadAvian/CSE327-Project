@@ -13,6 +13,12 @@ export const WorkspaceEvent = Object.freeze({
 
 const TABS_KEY = 'andesite-open-tabs';
 
+export class WorkspaceSubject extends Subject {
+  emit(type, payload = {}) {
+    this.notify({ type, ...payload });
+  }
+}
+
 export function readSavedTabs(storage = window.localStorage) {
   try {
     const saved = JSON.parse(storage.getItem(TABS_KEY));
@@ -77,13 +83,12 @@ export class AutosaveObserver extends Observer {
   }
 
   async save(item) {
-    this.subject.notify({ type: WorkspaceEvent.NOTE_SAVING, noteId: item.noteId });
+    this.subject.emit(WorkspaceEvent.NOTE_SAVING, { noteId: item.noteId });
     try {
       await this.saveNote(item.vaultId, item.noteId, item.content);
-      this.subject.notify({ type: WorkspaceEvent.NOTE_SAVED, noteId: item.noteId });
+      this.subject.emit(WorkspaceEvent.NOTE_SAVED, { noteId: item.noteId });
     } catch (error) {
-      this.subject.notify({
-        type: WorkspaceEvent.ERROR,
+      this.subject.emit(WorkspaceEvent.ERROR, {
         message: error.message,
         error,
         source: 'autosave',

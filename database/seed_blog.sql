@@ -25,6 +25,15 @@ FROM vaults v JOIN users u ON u.id = v.owner_id
 WHERE u.email IN ('walid@andesite.dev', 'ajwad@andesite.dev', 'ashik@andesite.dev');
 
 
+DELETE p FROM blog_posts p
+JOIN users u ON u.id = p.author_id
+WHERE u.email IN ('walid@andesite.dev', 'ajwad@andesite.dev', 'ashik@andesite.dev')
+  AND p.title IN (
+    'The quiet case for a smaller desk',
+    'A calm budget for people who hate budgets',
+    'Patterns you can actually see in a React codebase'
+  );
+
 INSERT INTO blog_posts (author_id, title, content, format, tags, category, status, published_at)
 SELECT u.id,
 'The quiet case for a smaller desk',
@@ -53,11 +62,7 @@ JSON_ARRAY('workspace', 'minimalism', 'writing'),
 'published',
 '2026-11-19 09:00:00'
 FROM users u
-WHERE u.email = 'walid@andesite.dev'
-  AND NOT EXISTS (
-    SELECT 1 FROM blog_posts p
-    WHERE p.author_id = u.id AND p.title = 'The quiet case for a smaller desk'
-  );
+WHERE u.email = 'walid@andesite.dev';
 
 INSERT INTO blog_posts (author_id, title, content, format, tags, category, status, published_at)
 SELECT u.id,
@@ -90,11 +95,7 @@ JSON_ARRAY('money', 'budget', 'habits'),
 'published',
 '2026-11-24 09:00:00'
 FROM users u
-WHERE u.email = 'ajwad@andesite.dev'
-  AND NOT EXISTS (
-    SELECT 1 FROM blog_posts p
-    WHERE p.author_id = u.id AND p.title = 'A calm budget for people who hate budgets'
-  );
+WHERE u.email = 'ajwad@andesite.dev';
 
 INSERT INTO blog_posts (author_id, title, content, format, tags, category, status, published_at)
 SELECT u.id,
@@ -124,42 +125,7 @@ JSON_ARRAY('react', 'patterns', 'architecture'),
 'published',
 '2026-11-28 09:00:00'
 FROM users u
-WHERE u.email = 'ashik@andesite.dev'
-  AND NOT EXISTS (
-    SELECT 1 FROM blog_posts p
-    WHERE p.author_id = u.id AND p.title = 'Patterns you can actually see in a React codebase'
-  );
-
--- Give each seeded post an editable note in its author's My Vault.
-INSERT INTO notes (vault_id, folder_id, title, content, format, tags)
-SELECT v.id, root.id, p.title, p.content, p.format, p.tags
-FROM blog_posts p
-JOIN users u ON u.id = p.author_id
-JOIN vaults v ON v.owner_id = u.id AND v.name = 'My Vault'
-JOIN folders root ON root.vault_id = v.id AND root.kind = 'root'
-WHERE p.title IN (
-  'The quiet case for a smaller desk',
-  'A calm budget for people who hate budgets',
-  'Patterns you can actually see in a React codebase'
-)
-  AND p.source_note_id IS NULL
-  AND NOT EXISTS (
-    SELECT 1 FROM notes n
-    WHERE n.vault_id = v.id AND n.title = p.title AND n.content = p.content
-  );
-
--- Link the existing posts so note edits update those same post rows.
-UPDATE blog_posts p
-JOIN users u ON u.id = p.author_id
-JOIN vaults v ON v.owner_id = u.id AND v.name = 'My Vault'
-JOIN notes n ON n.vault_id = v.id AND n.title = p.title AND n.content = p.content
-SET p.source_note_id = n.id
-WHERE p.title IN (
-  'The quiet case for a smaller desk',
-  'A calm budget for people who hate budgets',
-  'Patterns you can actually see in a React codebase'
-)
-  AND p.source_note_id IS NULL;
+WHERE u.email = 'ashik@andesite.dev';
 
 -- ── Follows and bookmarks ─────────────────────────────────────────────────────
 

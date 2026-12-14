@@ -14,7 +14,7 @@ export class TitleSearch extends SearchStrategy {
   }
 
   search(query) {
-    const q = normalizeQuery(query);
+    const q = query.trim().toLowerCase();
     if (!q) return this._items;
     return this._items.filter((item) => (item.title ?? '').toLowerCase().includes(q));
   }
@@ -27,7 +27,7 @@ export class AuthorSearch extends SearchStrategy {
   }
 
   search(query) {
-    const q = normalizeQuery(query);
+    const q = query.trim().toLowerCase();
     if (!q) return this._items;
     return this._items.filter((item) =>
       (item.author ?? item.author_name ?? '').toLowerCase().includes(q),
@@ -42,10 +42,14 @@ export class CategorySearch extends SearchStrategy {
   }
 
   search(query) {
-    const q = normalizeQuery(query);
+    const q = query.trim().toLowerCase();
     if (!q) return this._items;
     return this._items.filter((item) => (item.category ?? '').toLowerCase() === q);
   }
+}
+
+function normalizeTag(tag) {
+  return String(tag).trim().toLowerCase();
 }
 
 export class TagSearch extends SearchStrategy {
@@ -63,14 +67,6 @@ export class TagSearch extends SearchStrategy {
       return wanted.some((want) => tags.some((tag) => tag === want || tag.includes(want)));
     });
   }
-}
-
-// helper functions
-function normalizeTag(tag) {
-  return String(tag).trim().toLowerCase();
-}
-function normalizeQuery(query){
-  return query.trim().toLowerCase();
 }
 //==================================================
 
@@ -107,7 +103,6 @@ const strategies = Object.freeze({
   tag: TagSearch,
 });
 
-// on every search, create a context object, run the query and return the search results
 export function searchPosts(posts, query, strategyId = 'title') {
   const Strategy = strategies[strategyId];
   if (!Strategy) throw new Error(`Unsupported search strategy: ${strategyId}`);
@@ -116,3 +111,4 @@ export function searchPosts(posts, query, strategyId = 'title') {
   blogSearch.set_strategy(new Strategy(posts));
   return blogSearch.search(query);
 }
+

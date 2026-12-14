@@ -4,7 +4,6 @@ import {
   createNote as createNoteRequest,
   createVault as createVaultRequest,
   deleteFolder as deleteFolderRequest,
-  deleteVault as deleteVaultRequest,
   emptyTrash as emptyTrashRequest,
   getCurrentUser,
   listFolders,
@@ -16,7 +15,6 @@ import {
   publishNote,
   renameFolder as renameFolderRequest,
   renameVault as renameVaultRequest,
-  toggleBookmark,
   updateNote as updateNoteRequest,
   unpublishNote as unpublishNoteRequest,
 } from "../../api.js";
@@ -25,9 +23,8 @@ import {
   readSavedTabs,
   TabPersistenceObserver,
   WorkspaceEvent,
+  WorkspaceSubject,
 } from "./workspaceEvents.js";
-import { Subject } from "../../../backend/models/Observer.js";
-import { parseTags } from "../../../backend/models/Tag.js";
 
 // The server sends snake_case names. The UI uses camelCase names.
 function mapNote(note) {
@@ -35,7 +32,6 @@ function mapNote(note) {
     ...note,
     id: String(note.id),
     folderId: String(note.folder_id ?? note.folderId),
-    tags: parseTags(note.tags),
   };
 }
 
@@ -62,12 +58,13 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saveStatus, setSaveStatus] = useState("idle");
+  const [user, setUser] = useState(null);
 
-  const [subject] = useState(() => new Subject());
+  const [subject] = useState(() => new WorkspaceSubject());
   const autosaveRef = useRef(null);
 
   function reportError(error, message = error?.message ?? "Something went wrong") {
-    subject.notify({ type: WorkspaceEvent.ERROR, message, error });
+    subject.emit(WorkspaceEvent.ERROR, { message, error });
   }
 
   // Observers own the side effects; the hook only publishes events.
@@ -141,11 +138,12 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     setActiveNoteId(null);
   }
 
-  // Step 1: check the session, then load the vault list and the first vault.
+  // Step 1: load the user, the vault list, and the first vault.
   useEffect(() => {
     async function load() {
       try {
-        await getCurrentUser(); // throws 401 when the user is not logged in
+        const { user: currentUser } = await getCurrentUser(); // throws 401 when the user is not logged in
+        setUser(currentUser);
         const vaultList = await listVaults();
         setVaults(vaultList);
         const vault = vaultList[0];
@@ -168,7 +166,7 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
   // Publish tab changes; TabPersistenceObserver handles localStorage.
   useEffect(() => {
     if (!vaultId) return;
-    subject.notify({ type: WorkspaceEvent.TABS_CHANGED, openNoteIds, activeNoteId });
+    subject.emit(WorkspaceEvent.TABS_CHANGED, { openNoteIds, activeNoteId });
   }, [subject, openNoteIds, activeNoteId, vaultId]);
 
   // ---------- tabs ----------
@@ -205,35 +203,7 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     )));
 
     // AutosaveObserver debounces this and saves it through the API.
-    subject.notify({ type: WorkspaceEvent.NOTE_CHANGED, vaultId, noteId, content });
-  }
-
-  // Replace the tag list of one note. The server stores tags in notes.tags.
-  async function updateNoteTags(noteId, tags) {
-    const note = notes.find((item) => item.id === noteId);
-    if (!note) return;
-
-    const previousTags = parseTags(note.tags);
-    const nextTags = parseTags(tags);
-
-    // Show the change immediately; the response is the canonical list.
-    setNotes((current) => current.map((item) => (
-      item.id === noteId ? { ...item, tags: nextTags } : item
-    )));
-
-    try {
-      // Save unsaved text first so both requests do not race.
-      await savePending(noteId);
-      const updated = mapNote(await updateNoteRequest(vaultId, noteId, { tags: nextTags }));
-      setNotes((current) => current.map((item) => (
-        item.id === noteId ? { ...item, tags: parseTags(updated.tags) } : item
-      )));
-    } catch (err) {
-      setNotes((current) => current.map((item) => (
-        item.id === noteId ? { ...item, tags: previousTags } : item
-      )));
-      reportError(err);
-    }
+    subject.emit(WorkspaceEvent.NOTE_CHANGED, { vaultId, noteId, content });
   }
 
   // ---------- notes ----------
@@ -297,63 +267,21 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     }
   }
 
-  async function deleteNote(note, { confirmed = false } = {}) {
-    const isPublic = note.blog_post_status === "published";
-
-    // Typed confirmation fallback. The context menu opens DeleteNotePrompt for
-    // public notes, but any other caller still has to pass this gate.
-    if (isPublic && !confirmed) {
-      const typed = window.prompt(
-        `“${note.title}” has been made public. Deleting this unpublishes the post. Type DELETE to confirm.`,
-      );
-      if (typed !== "DELETE") return;
-      confirmed = true;
-    }
-
-    if (!confirmed) {
-      const message = note.folder_kind === "trash"
-        ? `Permanently delete “${note.title}”?`
-        : `Move “${note.title}” to Trash?`;
-      if (!window.confirm(message)) return;
-    }
-
+  async function deleteNote(note) {
     try {
       if (note.folder_kind === "trash") {
+        if (!window.confirm(`Permanently delete “${note.title}”?`)) return;
         await savePending(note.id);
         await permanentlyDeleteNote(vaultId, note.id);
         setNotes((current) => current.filter((item) => item.id !== note.id));
         closeTab(note.id);
       } else {
+        if (!window.confirm(`Move “${note.title}” to Trash?`)) return;
         await moveNote(note, trashFolderId);
-        // Trashing a public note unpublishes its post on the server.
-        setNotes((current) => current.map((item) => (
-          item.id === note.id && item.blog_post_status === "published"
-            ? { ...item, blog_post_status: "draft" }
-            : item
-        )));
         closeTab(note.id);
       }
     } catch (err) {
       reportError(err);
-    }
-  }
-
-  // A bookmarked note is only a local copy of a public post. Removing the
-  // bookmark deletes the copy on the server; the public post stays live.
-  async function removeBookmarkedNote(note) {
-    if (!note.source_post_id) return null;
-    if (!window.confirm(`Remove the saved copy of “${note.title}” from this vault? The public post stays on the blog.`)) {
-      return null;
-    }
-
-    try {
-      await toggleBookmark(note.source_post_id);
-      setNotes((current) => current.filter((item) => item.id !== note.id));
-      closeTab(note.id);
-      return true;
-    } catch (err) {
-      reportError(err);
-      return null;
     }
   }
 
@@ -366,22 +294,13 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
       tags: note.tags,
       category,
     });
-    setNotes((current) => current.map((item) => (
-      item.id === note.id
-        ? {
-            ...item,
-            blog_post_id: post.id,
-            blog_post_status: post.status,
-            blog_post_category: post.category,
-          }
-        : item
-    )));
-    subject.notify({ type: WorkspaceEvent.NOTE_SAVED, noteId: note.id });
+    subject.emit(WorkspaceEvent.NOTE_SAVED, { noteId: note.id });
+    window.location.assign('/blog');
     return post;
   }
 
   async function unpublishNoteFromBlog(note) {
-    if (!window.confirm(`Remove “${note.title}” from the public blog feed? Comments and bookmarks stay.`)) {
+    if (!window.confirm(`Remove “${note.title}” from the public blog feed? Comments will stay with the post.`)) {
       return null;
     }
 
@@ -502,34 +421,6 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     }
   }
 
-  async function deleteVault() {
-    if (vaults.length <= 1) {
-      reportError(null, "Keep at least one vault. Create another vault before deleting this one.");
-      return;
-    }
-
-    const target = vaults.find((item) => String(item.id) === String(vaultId));
-    if (!target) return;
-
-    const typed = window.prompt(
-      `Deleting “${target.name}” deletes every note and folder inside it, and unpublishes its blog posts. This cannot be undone.\n\nType DELETE to confirm.`,
-    );
-    if (typed !== "DELETE") return;
-
-    try {
-      setLoading(true);
-      await saveAll();
-      await deleteVaultRequest(vaultId);
-      const remaining = vaults.filter((item) => String(item.id) !== String(vaultId));
-      setVaults(remaining);
-      await openVault(remaining[0]);
-    } catch (err) {
-      reportError(err);
-    } finally {
-      setLoading(false);
-    }
-  }
-
   // ---------- session ----------
 
   async function signOut() {
@@ -555,6 +446,7 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     error,
     loading,
     saveStatus,
+    user,
     // actions
     openNote,
     closeTab,
@@ -568,13 +460,11 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     deleteFolder,
     clearTrash,
     updateNoteContent,
-    updateNoteTags,
     publishNoteToBlog,
     unpublishNoteFromBlog,
     switchVault,
     createVault,
     renameVault,
-    deleteVault,
     signOut,
   };
 }

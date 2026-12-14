@@ -3,15 +3,11 @@ import { useEffect, useState } from "react";
 import useWorkspace from "./useWorkspace.js";
 import { normalizePreferences, readPreferences, writePreferences } from "./preferences.js";
 import ContextMenu from "./layouts/ContextMenu.jsx";
-import DeleteNotePrompt from "./layouts/DeleteNotePrompt.jsx";
 import EditorLayout from "./layouts/EditorLayout.jsx";
 import PublishPrompt from "./layouts/PublishPrompt.jsx";
 import SettingsPanel from "./layouts/SettingsPanel.jsx";
 import SidebarLayout from "./layouts/SidebarLayout.jsx";
-import SearchModal from "./layouts/SearchModal.jsx";
-import "./layouts/SearchModal.css";
 import "./layouts/DefaultLayout.css";
-import NotificationCenter from '../../components/NotificationCenter.jsx';
 
 const MIN_SIDEBAR_WIDTH = 180;
 const MAX_SIDEBAR_WIDTH = 480;
@@ -27,8 +23,6 @@ export default function DefaultWorkspace() {
   const [vaultMenuOpen, setVaultMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [publishTarget, setPublishTarget] = useState(null);
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
     writePreferences(preferences);
@@ -45,13 +39,6 @@ export default function DefaultWorkspace() {
   const openNotes = workspace.openNoteIds
     .map((id) => workspace.notes.find((note) => note.id === id))
     .filter(Boolean);
-
-  // every tag already used in the vault, used as autocomplete suggestions
-  const tagSuggestions = [...new Set(
-    workspace.notes
-      .filter((note) => note.folder_kind !== "trash")
-      .flatMap((note) => (Array.isArray(note.tags) ? note.tags : [])),
-  )].sort((left, right) => left.localeCompare(right));
 
   // edge case: note in the trash cannot be edited
   const canEdit = activeNote !== null && activeNote.folder_kind !== "trash";
@@ -88,16 +75,6 @@ export default function DefaultWorkspace() {
     setContextMenu({ ...target, x: event.clientX, y: event.clientY });
   }
 
-  // A public note needs a typed confirmation before it is trashed or deleted,
-  // because the same action takes its post off the blog feed.
-  function requestDelete(note) {
-    if (note.blog_post_status === "published") {
-      setDeleteTarget(note);
-      return;
-    }
-    workspace.deleteNote(note);
-  }
-
   function menuActions() {
     if (!contextMenu) return [];
 
@@ -123,7 +100,7 @@ export default function DefaultWorkspace() {
       if (note.folder_kind === "trash") {
         return [
           { label: "Restore note", run: () => workspace.moveNote(note, workspace.rootFolderId) },
-          { label: "Delete permanently", run: () => requestDelete(note), danger: true },
+          { label: "Delete permanently", run: () => workspace.deleteNote(note), danger: true },
         ];
       }
       return [
@@ -131,7 +108,7 @@ export default function DefaultWorkspace() {
         { label: "New folder", run: () => workspace.createFolder(note.folderId) },
         { label: "Move to folder", run: () => workspace.moveNoteToFolder(note) },
         { label: "Rename note", run: () => workspace.renameNote(note) },
-        { label: "Move to Trash", run: () => requestDelete(note), danger: true },
+        { label: "Move to Trash", run: () => workspace.deleteNote(note), danger: true },
       ];
     }
 
@@ -148,8 +125,6 @@ export default function DefaultWorkspace() {
       onClick={closeMenus}
       onKeyDown={(event) => { if (event.key === "Escape") setContextMenu(null); }}
     >
-      <NotificationCenter />
-      
       <SidebarLayout
         vaultName={workspace.vaultName}
         vaults={workspace.vaults}
@@ -168,10 +143,6 @@ export default function DefaultWorkspace() {
           setVaultMenuOpen(false);
           workspace.renameVault();
         }}
-        onDeleteVault={() => {
-          setVaultMenuOpen(false);
-          workspace.deleteVault();
-        }}
         notes={workspace.notes}
         folders={workspace.folders}
         rootFolderId={workspace.rootFolderId}
@@ -188,16 +159,7 @@ export default function DefaultWorkspace() {
         minSidebarWidth={MIN_SIDEBAR_WIDTH}
         maxSidebarWidth={MAX_SIDEBAR_WIDTH}
         onStartResize={startResize}
-        onOpenSearch={() => setSearchOpen(true)}
       />
-      {searchOpen && (
-        <SearchModal
-          vaultId={workspace.vaultId}
-          folders={workspace.folders}
-          onClose={() => setSearchOpen(false)}
-          onOpenNote={workspace.openNote}
-        />
-      )}
 
       <EditorLayout
         openNotes={openNotes}
@@ -208,11 +170,8 @@ export default function DefaultWorkspace() {
         onCloseTab={workspace.closeTab}
         onCreateNote={() => workspace.createNote(workspace.rootFolderId)}
         onChangeContent={workspace.updateNoteContent}
-        onChangeTags={workspace.updateNoteTags}
-        tagSuggestions={tagSuggestions}
         onPublishNote={setPublishTarget}
         onUnpublishNote={workspace.unpublishNoteFromBlog}
-        onRemoveBookmarkNote={workspace.removeBookmarkedNote}
         saveStatus={workspace.saveStatus}
         defaultViewMode={preferences.defaultViewMode}
         editorFontSize={preferences.editorFontSize}
@@ -227,6 +186,7 @@ export default function DefaultWorkspace() {
       <SettingsPanel
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
+        user={workspace.user}
         preferences={preferences}
         onChangePreference={changePreference}
       />
@@ -235,12 +195,6 @@ export default function DefaultWorkspace() {
         note={publishTarget}
         onClose={() => setPublishTarget(null)}
         onPublish={(category) => workspace.publishNoteToBlog(publishTarget, category)}
-      />
-
-      <DeleteNotePrompt
-        note={deleteTarget}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={() => workspace.deleteNote(deleteTarget, { confirmed: true })}
       />
     </div>
   );
