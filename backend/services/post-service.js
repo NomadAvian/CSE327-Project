@@ -1,5 +1,6 @@
 import { isBlogCategory } from '../../frontend/workspaces/blog/blog-categories.js';
 import { getPool } from '../src/config/db.js';
+import { notificationEvents } from './notification-events.js';
 
 function parseTags(value) {
   if (Array.isArray(value)) return value.map(String).filter(Boolean);
@@ -47,18 +48,6 @@ export const PostService = {
     );
     if (!rows[0]) return null;
     return { ...rows[0], tags: parseTags(rows[0].tags) };
-  },
-
-  async createPost(_payload) {
-    throw new Error('Not implemented');
-  },
-
-  async updatePost(_id, _payload) {
-    throw new Error('Not implemented');
-  },
-
-  async deletePost(_id) {
-    throw new Error('Not implemented');
   },
 
   async publishPost(authorId, vaultId, noteId, payload = {}) {
@@ -110,12 +99,30 @@ export const PostService = {
       }
 
       const [existing] = await connection.execute(
-        `SELECT id FROM blog_posts
-         WHERE author_id = ? AND source_note_id = ?
-         ORDER BY id DESC LIMIT 1`,
+        `SELECT id, status, title, content, format, tags, category
+        FROM blog_posts
+        WHERE author_id = ? AND source_note_id = ?
+        ORDER BY id DESC LIMIT 1`,
         [authorId, noteId],
       );
+      let notificationType = 'post_published';
 
+      if (existing[0]) {
+        const oldPost = existing[0];
+
+        if (oldPost.status === 'published') {
+          const oldTags = parseTags(oldPost.tags);
+
+          const changed =
+            oldPost.title !== title ||
+            oldPost.content !== content ||
+            oldPost.format !== format ||
+            oldPost.category !== category ||
+            JSON.stringify(oldTags) !== JSON.stringify(tags);
+
+          notificationType = changed ? 'post_updated' : null;
+        }
+      }
       let postId;
       if (existing[0]) {
         postId = existing[0].id;
@@ -143,6 +150,14 @@ export const PostService = {
         [postId],
       );
       await connection.commit();
+      if (notificationType) {
+        await notificationEvents.publish({
+          type: notificationType,
+          actorId: authorId,
+          postId,
+        });
+      }
+
       return rows[0] ? { ...rows[0], tags: parseTags(rows[0].tags) } : null;
     } catch (error) {
       await connection.rollback();
@@ -174,10 +189,14 @@ export const PostService = {
       [vaultId, authorId, noteId],
     );
 
+    await notificationEvents.publish({
+      type: 'post_unpublished',
+      actorId: authorId,
+      postId: posts[0].id,
+    });
+
     return { id: posts[0].id, status: 'draft' };
   },
-
-  async votePost(_id, _direction) {},
 
   async listComments(postId) {
     if (!/^\d+$/.test(String(postId))) return null;
@@ -227,5 +246,4 @@ export const PostService = {
     return rows[0] ?? null;
   },
 
-  async deleteComment(_id) {},
 };

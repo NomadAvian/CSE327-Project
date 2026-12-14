@@ -10,8 +10,11 @@ export default function EditorLayout({
   onCloseTab,
   onCreateNote,
   onChangeContent,
+  onChangeTags,
+  tagSuggestions,
   onPublishNote,
   onUnpublishNote,
+  onRemoveBookmarkNote,
   saveStatus,
   defaultViewMode,
   editorFontSize,
@@ -48,10 +51,15 @@ export default function EditorLayout({
           <CodeEditor
             key={activeNote.id}
             value={activeNote.content}
+            title={activeNote.title}
             onChange={(content) => onChangeContent(activeNote.id, content)}
+            tags={Array.isArray(activeNote.tags) ? activeNote.tags : []}
+            tagSuggestions={tagSuggestions}
+            onChangeTags={(tags) => onChangeTags?.(activeNote.id, tags)}
             saveStatus={saveStatus}
             onPublish={() => onPublishNote?.(activeNote)}
             onUnpublish={() => onUnpublishNote?.(activeNote)}
+            onRemoveBookmark={() => onRemoveBookmarkNote?.(activeNote)}
             isPublished={activeNote.blog_post_status === "published"}
             defaultViewMode={defaultViewMode}
             editorFontSize={editorFontSize}

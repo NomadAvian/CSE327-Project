@@ -1,8 +1,10 @@
 import { getPool } from '../src/config/db.js';
+import { parseTags } from '../models/Tag.js';
 import { FolderRepository } from '../repositories/folder-repository.js';
 import { NoteRepository } from '../repositories/note-repository.js';
 import { VaultRepository } from '../repositories/vault-repository.js';
-
+import { notificationEvents } from './notification-events.js';
+import { PostService } from './post-service.js';
 const formats = new Set(['markdown', 'plaintext', 'html']);
 function inputError(message, status = 400) {
   const error = new Error(message);
@@ -20,14 +22,12 @@ function noteValues(body, existing = {}) {
     : typeof body.title === 'string' ? body.title.trim() : null;
   const content = body.content === undefined ? existing.content ?? '' : body.content;
   const format = body.format === undefined ? existing.format ?? 'markdown' : body.format;
-  const tags = body.tags === undefined ? existing.tags ?? [] : body.tags;
+  const tags = body.tags === undefined
+    ? parseTags(existing.tags)
+    : parseTags(body.tags);
   if (!formats.has(format)) throw inputError('Invalid note format');
   return { title, content, format, tags };
 }
-
-// TODO
-// function parseTags(value) {
-// }
 
 export const NoteService = {
   async listNotes(ownerId, vaultId) {
@@ -55,19 +55,74 @@ export const NoteService = {
     return NoteRepository.findNote(vaultId, result.insertId);
   },
 
+
   async updateNote(ownerId, vaultId, noteId, payload) {
     const existing = await this.readNote(ownerId, vaultId, noteId);
+
     if (!existing) return null;
-    if (existing.folder_kind === 'trash') throw inputError('Restore the note before editing it.', 409);
+
+    if (existing.folder_kind === 'trash') {
+      throw inputError('Restore the note before editing it.', 409);
+    }
 
     const note = noteValues(payload, existing);
+
+    // Update the original note
     await getPool().execute(
-      `UPDATE notes SET title = ?, content = ?, format = ?, tags = ?
-       WHERE vault_id = ? AND id = ?`,
-      [note.title, note.content, note.format, JSON.stringify(note.tags), vaultId, noteId],
+      `UPDATE notes
+      SET title = ?, content = ?, format = ?, tags = ?
+      WHERE vault_id = ? AND id = ?`,
+      [
+        note.title,
+        note.content,
+        note.format,
+        JSON.stringify(note.tags),
+        vaultId,
+        noteId,
+      ],
     );
+
+    // Check whether this note has a published blog post
+    const [posts] = await getPool().execute(
+      `SELECT id
+      FROM blog_posts
+      WHERE author_id = ?
+        AND source_note_id = ?
+        AND status = 'published'`,
+      [ownerId, noteId],
+    );
+
+    if (posts[0]) {
+      const postId = posts[0].id;
+
+      // Update the published copy
+      const [result] = await getPool().execute(
+        `UPDATE blog_posts
+        SET title = ?, content = ?, format = ?, tags = ?
+        WHERE id = ? AND author_id = ? AND status = 'published'`,
+        [
+          note.title,
+          note.content,
+          note.format,
+          JSON.stringify(note.tags),
+          postId,
+          ownerId,
+        ],
+      );
+
+      // Notify bookmarkers only if the published post changed
+      if (result.affectedRows > 0) {
+        await notificationEvents.publish({
+          type: 'post_updated',
+          actorId: ownerId,
+          postId,
+        });
+      }
+    }
+
     return NoteRepository.findNote(vaultId, noteId);
   },
+
 
   async moveNote(ownerId, vaultId, noteId, { fromFolderId, toFolderId } = {}) {
     const note = await this.readNote(ownerId, vaultId, noteId);
@@ -77,6 +132,11 @@ export const NoteService = {
     }
     const destination = await FolderRepository.findFolder(vaultId, toFolderId);
     if (!destination) throw inputError('Destination folder must be in the same vault.');
+
+    // trashing a note takes its published post off the feed, keeps comments + upvote in cache
+    if (destination.kind === 'trash' && note.folder_kind !== 'trash') {
+      await PostService.unpublishPost(ownerId, vaultId, noteId);
+    }
 
     await getPool().execute(
       'UPDATE notes SET folder_id = ? WHERE vault_id = ? AND id = ?',
@@ -92,6 +152,8 @@ export const NoteService = {
       throw inputError('Move the note to Trash before permanently deleting it.', 409);
     }
 
+    await PostService.unpublishPost(ownerId, vaultId, noteId);
+
     const [result] = await getPool().execute(
       'DELETE FROM notes WHERE vault_id = ? AND id = ?',
       [vaultId, noteId],
@@ -103,6 +165,14 @@ export const NoteService = {
     if (!await VaultRepository.findOwnedVault(vaultId, ownerId)) return null;
     const trash = await FolderRepository.findTrashFolder(vaultId);
     if (!trash) return 0;
+
+    const [notes] = await getPool().execute(
+      'SELECT id FROM notes WHERE vault_id = ? AND folder_id = ?',
+      [vaultId, trash.id],
+    );
+    for (const note of notes) {
+      await PostService.unpublishPost(ownerId, vaultId, note.id);
+    }
 
     const [result] = await getPool().execute(
       'DELETE FROM notes WHERE vault_id = ? AND folder_id = ?',
@@ -135,8 +205,8 @@ export const NoteService = {
       );
     }
 
-    // parse tags here
-    // const tags = JSON.stringify(parseTags(post.tags));
+    // Keep tags in the same normalized form as local notes.
+    const tags = JSON.stringify(parseTags(post.tags));
     const [existingNotes] = await getPool().execute(
       'SELECT id FROM notes WHERE vault_id = ? AND source_post_id = ?',
       [vaultId, post.id],

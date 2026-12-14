@@ -124,7 +124,7 @@
   position: relative;
   display: flex;
   gap: 16px;
-  padding: 22px 70px 22px 24px;
+  padding: 22px 24px;
   border: 1px solid var(--ed-border);
   border-radius: 18px;
   background: var(--ed-chrome);
@@ -151,10 +151,21 @@
 
 .blog-card__body {
   min-width: 0;
+  flex: 1;
+}
+
+/* Title row: the title grows, the bookmark stays pinned at the top right. */
+.blog-card__heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 8px;
 }
 
 .blog-card__title {
-  margin: 0 0 8px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
   color: var(--ed-text-strong);
   font-size: 1.02rem;
   font-weight: 600;
@@ -184,6 +195,27 @@
   line-height: 1.55;
 }
 
+.blog-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+}
+
+.blog-card__metadata {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.blog-card__footer .vote-buttons {
+  flex: none;
+  margin-left: auto;
+}
+
 .blog-card__date {
   display: flex;
   align-items: center;
@@ -193,20 +225,35 @@
   font-size: 0.78rem;
 }
 
-.blog-card__category {
+.blog-card__category,
+.blog-tag {
   padding: 2px 8px;
   border: 1px solid var(--ed-border);
   border-radius: 999px;
 }
 
-/* Save / bookmark control. The icon is Lucide's bookmark SVG. */
+.blog-card__tags,
+.blog-post-view__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blog-tag {
+  color: var(--ed-text-muted);
+  font-size: 0.72rem;
+}
+
+/* Save / bookmark control, pinned beside the post title. Icon: Lucide bookmark. */
 .blog-bookmark {
-  position: absolute;
-  right: 18px;
-  bottom: 18px;
   display: grid;
-  width: 32px;
-  height: 32px;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-top: -4px;
   place-items: center;
   padding: 0;
   border: 0;
@@ -557,6 +604,10 @@
   font-size: 0.88rem;
 }
 
+.blog-post-view__tags {
+  margin: -16px 0 24px;
+}
+
 .blog-post-view__meta a,
 .blog-comment__header a {
   color: var(--ed-accent);
@@ -603,6 +654,12 @@
 .blog-post-view__content pre {
   padding: 12px;
   overflow-x: auto;
+}
+
+.blog-post-view__votes {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
 }
 
 .blog-comments {
@@ -851,7 +908,11 @@
   }
 
   .blog-card {
-    padding: 18px 58px 18px 18px;
+    padding: 18px;
+  }
+
+  .blog-card__footer {
+    flex-wrap: wrap;
   }
 
   .save-prompt {

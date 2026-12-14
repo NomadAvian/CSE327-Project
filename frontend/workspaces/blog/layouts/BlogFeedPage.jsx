@@ -1,4 +1,5 @@
 import bookmarkIcon from "../../../assets/icons/bookmark.svg?raw";
+import VoteButtons from "../votes/VoteButtons.jsx";
 
 function excerptFor(post) {
   if (post.excerpt) return post.excerpt;
@@ -23,7 +24,7 @@ function formatDate(value) {
 }
 
 // The feed list. Tabs, search, and the save prompt live in BlogWorkspace.
-export default function BlogFeedPage({ posts, bookmarkedIds, onRequestSave, onOpenPost }) {
+export default function BlogFeedPage({ posts, bookmarkedIds, onRequestSave, onOpenPost, onVoted}) {
   if (!Array.isArray(posts)) {
     throw new TypeError("BlogFeedPage requires a posts array.");
   }
@@ -43,53 +44,69 @@ export default function BlogFeedPage({ posts, bookmarkedIds, onRequestSave, onOp
               onClick={() => onOpenPost?.(post)}
             >
               <div className="blog-card__body">
-                <h2 className="blog-card__title">
+                <div className="blog-card__heading">
+                  <h2 className="blog-card__title">
+                    <button
+                      type="button"
+                      className="blog-card__open"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onOpenPost?.(post);
+                      }}
+                    >
+                      {post.title}
+                    </button>{" "}
+                    <span className="blog-card__author">
+                      by{" "}
+                      <a
+                        className="blog-card__author-name"
+                        href={`/profile/${post.author_id}`}
+                        title={`View ${post.author}'s profile`}
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        {post.author}
+                      </a>
+                    </span>
+                  </h2>
+
                   <button
                     type="button"
-                    className="blog-card__open"
+                    className={`blog-bookmark${bookmarked ? " is-saved" : ""}`}
+                    aria-pressed={bookmarked}
+                    aria-label={`Save “${post.title}”`}
+                    title="Save / bookmark"
                     onClick={(event) => {
                       event.stopPropagation();
-                      onOpenPost?.(post);
+                      onRequestSave(post);
                     }}
                   >
-                    {post.title}
-                  </button>{" "}
-                  <span className="blog-card__author">
-                    by{" "}
-                    <a
-                      className="blog-card__author-name"
-                      href={`/profile/${post.author_id}`}
-                      title={`View ${post.author}'s profile`}
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      {post.author}
-                    </a>
-                  </span>
-                </h2>
-                <p className="blog-card__excerpt">{excerptFor(post)}</p>
-                <p className="blog-card__date">
-                  <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
-                  <span className="blog-card__category">{post.category}</span>
-                </p>
-              </div>
+                    <span
+                      className="blog-bookmark__icon"
+                      aria-hidden="true"
+                      dangerouslySetInnerHTML={{ __html: bookmarkIcon }}
+                    />
+                  </button>
+                </div>
 
-              <button
-                type="button"
-                className={`blog-bookmark${bookmarked ? " is-saved" : ""}`}
-                aria-pressed={bookmarked}
-                aria-label={`Save “${post.title}”`}
-                title="Save / bookmark"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onRequestSave(post);
-                }}
-              >
-                <span
-                  className="blog-bookmark__icon"
-                  aria-hidden="true"
-                  dangerouslySetInnerHTML={{ __html: bookmarkIcon }}
-                />
-              </button>
+                <p className="blog-card__excerpt">{excerptFor(post)}</p>
+
+                <div className="blog-card__footer">
+                  <div className="blog-card__metadata">
+                    <p className="blog-card__date">
+                      <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+                      <span className="blog-card__category">{post.category}</span>
+                    </p>
+                    {Array.isArray(post.tags) && post.tags.length > 0 && (
+                      <ul className="blog-card__tags" aria-label="Tags">
+                        {post.tags.map((tag) => (
+                          <li className="blog-tag" key={tag}>{tag}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                  <VoteButtons post={post} onVoted={onVoted} />
+                </div>
+              </div>
             </article>
           </li>
         );
