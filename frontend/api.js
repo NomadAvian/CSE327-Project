@@ -34,6 +34,9 @@ export async function createVault(name) {
 export async function renameVault(vaultId, name) {
   return (await request(`/vaults/${vaultId}`, { method: 'PUT', body: { name } })).vault;
 }
+export async function deleteVault(vaultId) {
+  return request(`/vaults/${vaultId}`, { method: 'DELETE' });
+}
 export async function listFolders(vaultId) {
   return (await request(`/vaults/${vaultId}/folders`)).folders;
 }
@@ -57,6 +60,9 @@ export function deleteFolder(vaultId, folderId) {
 // note apis
 export async function listNotes(vaultId) {
   return (await request(`/vaults/${vaultId}/notes`)).notes;
+}
+export function searchNotes(vaultId, query) {
+  return request(`/vaults/${vaultId}/search?q=${encodeURIComponent(query)}`);
 }
 export async function createNote(vaultId, payload) {
   return (await request(`/vaults/${vaultId}/notes`, { method: 'POST', body: payload })).note;
@@ -88,6 +94,9 @@ export async function listPosts() {
 export async function getPost(postId) {
   const { post } = await request(`/blog/posts/${postId}`);
   return { ...post, publishedAt: post.published_at };
+}
+export function votePost(postId, type) {
+  return request(`/blog/posts/${postId}/vote`, { method: 'POST', body: { type } });
 }
 export async function publishNote(vaultId, noteId, payload = {}) {
   return (await request('/blog/posts/publish', {
@@ -127,3 +136,20 @@ export async function listFollowing() {
 }
 
 
+// notification APIs
+export async function listNotifications() {
+  const { notifications } = await request('/notifications');
+  return notifications;
+}
+
+export function markNotificationAsRead(id) {
+  return request(`/notifications/${id}/read`, {
+    method: 'PATCH',
+  });
+}
+
+export function markAllNotificationsAsRead() {
+  return request('/notifications/read-all', {
+    method: 'PATCH',
+  });
+}

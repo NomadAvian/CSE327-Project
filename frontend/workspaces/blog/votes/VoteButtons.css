@@ -1,0 +1,83 @@
+.vote-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.vote-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ed-raised);
+}
+
+.vote-pill button {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ed-text-muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.vote-pill button .vote-pill__icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.vote-pill button svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+}
+
+.vote-pill button:hover:not(:disabled) {
+  background: var(--ed-hover);
+  color: var(--ed-text-strong);
+}
+
+.vote-pill button.is-active {
+  background: var(--ed-hover);
+}
+
+.vote-pill button.is-up.is-active {
+  color: var(--ed-accent);
+}
+
+.vote-pill button.is-down.is-active {
+  color: var(--ed-red);
+}
+
+.vote-pill button:focus-visible {
+  outline: 2px solid var(--ed-accent);
+  outline-offset: 1px;
+}
+
+.vote-pill button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.vote-pill__score {
+  min-width: 1.6em;
+  color: var(--ed-text-strong);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.vote-buttons__error {
+  color: var(--ed-red);
+  font-size: 0.8rem;
+}

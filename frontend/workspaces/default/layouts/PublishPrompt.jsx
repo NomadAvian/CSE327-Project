@@ -1,13 +1,24 @@
 import { useEffect, useState } from "react";
 import { BLOG_CATEGORIES } from "../../blog/blog-categories.js";
 
+const DEFAULT_CATEGORY = BLOG_CATEGORIES[0];
+
+// Single-purpose dialog: publish a draft, or update an already published post.
+// Removing a post from the feed lives in the "Public" badge menu, so this
+// dialog never mixes a destructive action with the main action.
 export default function PublishPrompt({ note, onClose, onPublish }) {
-  const [category, setCategory] = useState(BLOG_CATEGORIES[0]);
+  const isPublished = note?.blog_post_status === "published";
+  const [category, setCategory] = useState(DEFAULT_CATEGORY);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    setCategory(BLOG_CATEGORIES[0]);
+    if (!note) return;
+    setCategory(
+      BLOG_CATEGORIES.includes(note.blog_post_category)
+        ? note.blog_post_category
+        : DEFAULT_CATEGORY,
+    );
     setBusy(false);
     setError("");
   }, [note]);
@@ -55,12 +66,19 @@ export default function PublishPrompt({ note, onClose, onPublish }) {
       >
         <header className="publish-header">
           <div>
-            <h2 id="publish-title">Publish to the blog</h2>
+            <h2 id="publish-title">
+              {isPublished ? "Update published post" : "Publish to the blog"}
+            </h2>
+            <p>
+              {isPublished
+                ? "Your changes replace the public post. Comments stay."
+                : "This note becomes public in the blog feed."}
+            </p>
           </div>
           <button
             type="button"
             className="publish-close"
-            aria-label="Cancel publishing"
+            aria-label="Close dialog"
             disabled={busy}
             onClick={onClose}
           >
@@ -88,7 +106,7 @@ export default function PublishPrompt({ note, onClose, onPublish }) {
               Cancel
             </button>
             <button type="submit" className="publish-submit" disabled={busy}>
-              {busy ? "Publishing…" : "Publish"}
+              {busy ? "Working…" : isPublished ? "Update" : "Publish"}
             </button>
           </div>
         </form>

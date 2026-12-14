@@ -9,7 +9,6 @@ import {
 export default function SettingsPanel({
   open,
   onClose,
-  user,
   preferences,
   onChangePreference,
 }) {
@@ -53,20 +52,6 @@ export default function SettingsPanel({
         </header>
 
         <div className="settings-body">
-          <section className="settings-section" aria-labelledby="settings-account">
-            <h3 id="settings-account">Account</h3>
-            <dl className="settings-account">
-              <div>
-                <dt>Username</dt>
-                <dd>{user?.username ?? "Loading…"}</dd>
-              </div>
-              <div>
-                <dt>Email</dt>
-                <dd>{user?.email ?? "Loading…"}</dd>
-              </div>
-            </dl>
-          </section>
-
           <section className="settings-section" aria-labelledby="settings-editor">
             <h3 id="settings-editor">Editor</h3>
 

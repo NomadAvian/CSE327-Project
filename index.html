@@ -3,8 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f4f6f4" />
+    <meta name="theme-color" content="#282c34" />
     <title>Andesite</title>
+    <style>
+      /* Every page of the app is dark, so the canvas is dark from the first
+         frame. Without this the browser paints its default white while the
+         JavaScript bundle loads, which is the white flash on route changes. */
+      html {
+        background: #282c34;
+        color-scheme: dark;
+      }
+    </style>
+    <script>
+      /* The auth pages use a slightly darker shade. App.jsx decides which page
+         to show from the path; this picks the same colour before anything
+         renders. Keep the two lists in sync. */
+      (function () {
+        var path = window.location.pathname;
+        var isApp =
+          path === "/workspace" ||
+          path === "/workspace/default" ||
+          path === "/blog" ||
+          path.indexOf("/blog/") === 0 ||
+          path === "/profile" ||
+          path.indexOf("/profile/") === 0;
+
+        if (!isApp) {
+          document.documentElement.style.background = "#1e222a";
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", "#1e222a");
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

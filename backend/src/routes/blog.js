@@ -1,8 +1,5 @@
 import { Router } from 'express';
-import { BookmarkService } from '../../services/bookmark-service.js';
-import { PostService } from '../../services/post-service.js';
-import { ProfileService } from '../../services/profile-service.js';
-import { SocialService } from '../../services/social-service.js';
+import { BlogService } from '../../services/blog-service.js';
 import { requireAuth } from './auth.js';
 
 export const blogRouter = Router();
@@ -11,7 +8,7 @@ blogRouter.use(requireAuth);
 // publish a note owned by the current user
 blogRouter.post('/posts/publish', async (request, response, next) => {
   try {
-    const post = await PostService.publishPost(
+    const post = await BlogService.publishPost(
       request.user.id,
       request.body?.vaultId,
       request.body?.noteId,
@@ -27,7 +24,7 @@ blogRouter.post('/posts/publish', async (request, response, next) => {
 // remove a note-backed post from the public feed without deleting it
 blogRouter.post('/posts/unpublish', async (request, response, next) => {
   try {
-    const post = await PostService.unpublishPost(
+    const post = await BlogService.unpublishPost(
       request.user.id,
       request.body?.vaultId,
       request.body?.noteId,
@@ -43,7 +40,7 @@ blogRouter.post('/posts/unpublish', async (request, response, next) => {
 // full post view
 blogRouter.get('/posts/:id', async (request, response, next) => {
   try {
-    const post = await PostService.readPost(request.params.id);
+    const post = await BlogService.readPost(request.params.id, request.user.id);
     if (!post) return response.status(404).json({ error: 'Post not found.' });
     response.json({ post });
   } catch (error) {
@@ -53,7 +50,7 @@ blogRouter.get('/posts/:id', async (request, response, next) => {
 
 blogRouter.get('/posts/:id/comments', async (request, response, next) => {
   try {
-    const comments = await PostService.listComments(request.params.id);
+    const comments = await BlogService.listComments(request.params.id);
     if (comments === null) return response.status(404).json({ error: 'Post not found.' });
     response.json({ comments });
   } catch (error) {
@@ -63,7 +60,7 @@ blogRouter.get('/posts/:id/comments', async (request, response, next) => {
 
 blogRouter.post('/posts/:id/comments', async (request, response, next) => {
   try {
-    const comment = await PostService.createComment(
+    const comment = await BlogService.createComment(
       request.params.id,
       request.user.id,
       request.body?.body,
@@ -77,7 +74,7 @@ blogRouter.post('/posts/:id/comments', async (request, response, next) => {
 
 blogRouter.post('/posts/:id/bookmark', async (request, response, next) => {
   try {
-    const result = await BookmarkService.toggleBookmark(
+    const result = await BlogService.toggleBookmark(
       request.user.id,
       request.params.id,
       request.body?.vaultId ?? null,
@@ -92,7 +89,7 @@ blogRouter.post('/posts/:id/bookmark', async (request, response, next) => {
 // follow or unfollow an author
 blogRouter.post('/authors/:id/follow', async (request, response, next) => {
   try {
-    const result = await SocialService.toggleFollow(request.params.id, request.user.id);
+    const result = await BlogService.toggleFollow(request.params.id, request.user.id);
     response.json(result);
   } catch (error) {
     next(error);
@@ -102,7 +99,7 @@ blogRouter.post('/authors/:id/follow', async (request, response, next) => {
 // people the current user follows
 blogRouter.get('/following', async (request, response, next) => {
   try {
-    const following = await SocialService.listFollowing(request.user.id);
+    const following = await BlogService.listFollowing(request.user.id);
     response.json({ following });
   } catch (error) {
     next(error);
@@ -112,7 +109,7 @@ blogRouter.get('/following', async (request, response, next) => {
 // profile of the current user
 blogRouter.get('/profile/me', async (request, response, next) => {
   try {
-    const profile = await ProfileService.getProfile(request.user.id, request.user.id);
+    const profile = await BlogService.getProfile(request.user.id, request.user.id);
     if (!profile) return response.status(404).json({ error: 'Profile not found.' });
     response.json({ profile });
   } catch (error) {
@@ -123,7 +120,7 @@ blogRouter.get('/profile/me', async (request, response, next) => {
 // public profile of one user
 blogRouter.get('/profile/:id', async (request, response, next) => {
   try {
-    const profile = await ProfileService.getProfile(request.params.id, request.user.id);
+    const profile = await BlogService.getProfile(request.params.id, request.user.id);
     if (!profile) return response.status(404).json({ error: 'Profile not found.' });
     response.json({ profile });
   } catch (error) {
@@ -134,8 +131,19 @@ blogRouter.get('/profile/:id', async (request, response, next) => {
 // list posts of an user (newest first)
 blogRouter.get('/posts', async (request, response, next) => {
   try {
-    const posts = await PostService.listPosts(request.user.id);
+    const posts = await BlogService.listPosts(request.user.id);
     response.json({ posts });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// upvote or downvote a published note
+blogRouter.post('/posts/:id/vote', async (request, response, next) => {
+  try {
+    const result = await BlogService.votePost(request.params.id, request.user.id, request.body?.type);
+    if (!result) return response.status(404).json({ error: 'Post not found.' });
+    response.json(result);
   } catch (error) {
     next(error);
   }
