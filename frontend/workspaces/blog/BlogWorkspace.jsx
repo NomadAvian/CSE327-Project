@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import BlogFeedPage from "./layouts/BlogFeedPage.jsx";
 import BlogPostView from "./layouts/BlogPostView.jsx";
 import SavePrompt from "./layouts/SavePrompt.jsx";
-import { searchPosts } from "../../../backend/search/SearchStrategy.js";
+import { searchPosts } from "../../../backend/search/RemoteNoteSearch.js";
 import { getPost, listFollowing, listPosts, listVaults, toggleBookmark } from "../../api.js";
 import "./layouts/BlogFeedPage.css";
 

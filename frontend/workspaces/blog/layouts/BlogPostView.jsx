@@ -13,6 +13,26 @@ function formatDate(value) {
   });
 }
 
+function renderPostContent(content, format, title) {
+  const rendered = renderNote(content ?? "", format ?? "markdown");
+  const document = new DOMParser().parseFromString(rendered, "text/html");
+  const firstContentNode = [...document.body.childNodes].find((node) => {
+    if (node.nodeType === Node.TEXT_NODE) return Boolean(node.textContent.trim());
+    return node.nodeType !== Node.COMMENT_NODE;
+  });
+
+  if (
+    firstContentNode instanceof Element &&
+    /^H[1-6]$/.test(firstContentNode.tagName) &&
+    firstContentNode.textContent.trim().replace(/\s+/g, " ").toLowerCase() ===
+      String(title ?? "").trim().replace(/\s+/g, " ").toLowerCase()
+  ) {
+    firstContentNode.remove();
+  }
+
+  return document.body.innerHTML;
+}
+
 export default function BlogPostView({ post, onClose, onVoted}) {
   const [comments, setComments] = useState([]);
   const [body, setBody] = useState("");
@@ -57,7 +77,7 @@ export default function BlogPostView({ post, onClose, onVoted}) {
     }
   }
 
-  const rendered = renderNote(post.content ?? "", post.format ?? "markdown");
+  const rendered = renderPostContent(post.content, post.format, post.title);
 
   return (
     <article className="blog-post-view">

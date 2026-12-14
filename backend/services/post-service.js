@@ -198,8 +198,6 @@ export const PostService = {
     return { id: posts[0].id, status: 'draft' };
   },
 
-  async votePost(_id, _direction) {},
-
   async listComments(postId) {
     if (!/^\d+$/.test(String(postId))) return null;
     const [post] = await getPool().execute(
@@ -248,5 +246,4 @@ export const PostService = {
     return rows[0] ?? null;
   },
 
-  async deleteComment(_id) {},
 };

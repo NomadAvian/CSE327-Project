@@ -5,6 +5,7 @@ import { authRouter } from './routes/auth.js';
 import { blogRouter } from './routes/blog.js';
 import { vaultsRouter } from './routes/vaults.js';
 import { notificationsRouter } from './routes/notifications.js';// by ashik
+import { logger } from '../utils/logger.js';
 
 export function createApp(){
     const app = express();
@@ -34,9 +35,16 @@ export function createApp(){
         res.status(404).json({error: 'nothing to show'});
     });
 
-    app.use((err, _req, res, _next) => {
-        console.error(err);
-        res.status(err.status ?? 500).json({ error: err.status ? err.message : 'internal error' });
+    app.use((err, request, res, _next) => {
+        const status = err.status ?? 500;
+        if (status >= 500) {
+          logger.error('Unexpected server error', err, {
+            method: request.method,
+            path: request.path,
+            status,
+          });
+        }
+        res.status(status).json({ error: err.status ? err.message : 'internal error' });
     });
 
     return app;

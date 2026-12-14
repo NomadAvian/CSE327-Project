@@ -25,8 +25,8 @@ import {
   readSavedTabs,
   TabPersistenceObserver,
   WorkspaceEvent,
-  WorkspaceSubject,
 } from "./workspaceEvents.js";
+import { Subject } from "../../../backend/models/Observer.js";
 import { parseTags } from "../../../backend/models/Tag.js";
 
 // The server sends snake_case names. The UI uses camelCase names.
@@ -63,11 +63,11 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
   const [loading, setLoading] = useState(true);
   const [saveStatus, setSaveStatus] = useState("idle");
 
-  const [subject] = useState(() => new WorkspaceSubject());
+  const [subject] = useState(() => new Subject());
   const autosaveRef = useRef(null);
 
   function reportError(error, message = error?.message ?? "Something went wrong") {
-    subject.emit(WorkspaceEvent.ERROR, { message, error });
+    subject.notify({ type: WorkspaceEvent.ERROR, message, error });
   }
 
   // Observers own the side effects; the hook only publishes events.
@@ -168,7 +168,7 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
   // Publish tab changes; TabPersistenceObserver handles localStorage.
   useEffect(() => {
     if (!vaultId) return;
-    subject.emit(WorkspaceEvent.TABS_CHANGED, { openNoteIds, activeNoteId });
+    subject.notify({ type: WorkspaceEvent.TABS_CHANGED, openNoteIds, activeNoteId });
   }, [subject, openNoteIds, activeNoteId, vaultId]);
 
   // ---------- tabs ----------
@@ -205,7 +205,7 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     )));
 
     // AutosaveObserver debounces this and saves it through the API.
-    subject.emit(WorkspaceEvent.NOTE_CHANGED, { vaultId, noteId, content });
+    subject.notify({ type: WorkspaceEvent.NOTE_CHANGED, vaultId, noteId, content });
   }
 
   // Replace the tag list of one note. The server stores tags in notes.tags.
@@ -376,7 +376,7 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
           }
         : item
     )));
-    subject.emit(WorkspaceEvent.NOTE_SAVED, { noteId: note.id });
+    subject.notify({ type: WorkspaceEvent.NOTE_SAVED, noteId: note.id });
     return post;
   }
 

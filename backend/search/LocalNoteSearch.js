@@ -1,5 +1,5 @@
 
-import { SearchStrategy, SearchService } from './SearchStrategy.js';
+import { SearchStrategy, SearchService } from './RemoteNoteSearch.js';
 import { NoteRepository } from '../repositories/note-repository.js';
 import { VaultRepository } from '../repositories/vault-repository.js';
 
