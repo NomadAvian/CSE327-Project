@@ -90,6 +90,13 @@ export default function BlogWorkspace() {
     return searchPosts(list, query, searchMode);
   }, [posts, tab, category, query, searchMode, bookmarkedIds]);
 
+    // keep the feed and the open post showing the same counts
+  function applyVote(result) {
+    const update = (post) => (post.id === result.id ? { ...post, ...result } : post);
+    setPosts((current) => current.map(update));
+    setSelectedPost((current) => current && update(current));
+  }
+
   async function openPost(post) {
     try {
       setLoading(true);
@@ -163,6 +170,7 @@ export default function BlogWorkspace() {
             <BlogPostView
               post={selectedPost}
               onClose={() => setSelectedPost(null)}
+              onVoted={applyVote}
             />
           ) : (
             <>
@@ -174,6 +182,7 @@ export default function BlogWorkspace() {
                   bookmarkedIds={bookmarkedIds}
                   onRequestSave={setPendingPost}
                   onOpenPost={openPost}
+                  onVoted={applyVote}
                 />
               )}
             </>
