@@ -408,6 +408,10 @@
   height: 16px;
 }
 
+.toolbar-share-icon.is-published{
+  transform: rotate(180deg);
+}
+
 /* Tag menu at the top of a note (Obsidian-style chips + inline input). */
 .tag-bar {
   flex: none;
@@ -985,4 +989,64 @@
 
 .sidebar-search-trigger span:first-child {
   font-size: 20px;
+}
+/* Export dropdown in the editor toolbar. */
+.export-menu {
+  position: relative;
+  margin-left: 8px;
+}
+
+.editor-toolbar .toolbar-export {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--ed-border);
+  color: var(--ed-text-muted);
+}
+
+.editor-toolbar .toolbar-export:hover:not(:disabled) {
+  color: var(--ed-text-strong);
+  background: var(--ed-hover);
+}
+
+.export-menu-list {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 6px);
+  right: 0;
+  display: flex;
+  min-width: 190px;
+  flex-direction: column;
+  padding: 6px;
+  border: 1px solid var(--ed-border);
+  border-radius: 6px;
+  background: var(--ed-raised);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+}
+
+.export-menu-list button {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 4px;
+  color: var(--ed-text);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.export-menu-list button:hover:not(:disabled),
+.export-menu-list button:focus-visible {
+  color: var(--ed-text-strong);
+  background: var(--ed-hover);
+}
+
+.export-menu-list button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.export-menu-error {
+  margin: 6px 4px 2px;
+  color: var(--ed-red);
+  font-size: 0.8rem;
 }

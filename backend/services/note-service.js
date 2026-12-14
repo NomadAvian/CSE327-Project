@@ -3,7 +3,7 @@ import { parseTags } from '../models/Tag.js';
 import { FolderRepository } from '../repositories/folder-repository.js';
 import { NoteRepository } from '../repositories/note-repository.js';
 import { VaultRepository } from '../repositories/vault-repository.js';
-
+import { notificationEvents } from './notification-events.js';
 const formats = new Set(['markdown', 'plaintext', 'html']);
 function inputError(message, status = 400) {
   const error = new Error(message);
@@ -54,19 +54,74 @@ export const NoteService = {
     return NoteRepository.findNote(vaultId, result.insertId);
   },
 
+  
   async updateNote(ownerId, vaultId, noteId, payload) {
     const existing = await this.readNote(ownerId, vaultId, noteId);
+
     if (!existing) return null;
-    if (existing.folder_kind === 'trash') throw inputError('Restore the note before editing it.', 409);
+
+    if (existing.folder_kind === 'trash') {
+      throw inputError('Restore the note before editing it.', 409);
+    }
 
     const note = noteValues(payload, existing);
+
+    // Update the original note
     await getPool().execute(
-      `UPDATE notes SET title = ?, content = ?, format = ?, tags = ?
-       WHERE vault_id = ? AND id = ?`,
-      [note.title, note.content, note.format, JSON.stringify(note.tags), vaultId, noteId],
+      `UPDATE notes
+      SET title = ?, content = ?, format = ?, tags = ?
+      WHERE vault_id = ? AND id = ?`,
+      [
+        note.title,
+        note.content,
+        note.format,
+        JSON.stringify(note.tags),
+        vaultId,
+        noteId,
+      ],
     );
+
+    // Check whether this note has a published blog post
+    const [posts] = await getPool().execute(
+      `SELECT id
+      FROM blog_posts
+      WHERE author_id = ?
+        AND source_note_id = ?
+        AND status = 'published'`,
+      [ownerId, noteId],
+    );
+
+    if (posts[0]) {
+      const postId = posts[0].id;
+
+      // Update the published copy
+      const [result] = await getPool().execute(
+        `UPDATE blog_posts
+        SET title = ?, content = ?, format = ?, tags = ?
+        WHERE id = ? AND author_id = ? AND status = 'published'`,
+        [
+          note.title,
+          note.content,
+          note.format,
+          JSON.stringify(note.tags),
+          postId,
+          ownerId,
+        ],
+      );
+
+      // Notify bookmarkers only if the published post changed
+      if (result.affectedRows > 0) {
+        await notificationEvents.publish({
+          type: 'post_updated',
+          actorId: ownerId,
+          postId,
+        });
+      }
+    }
+
     return NoteRepository.findNote(vaultId, noteId);
   },
+
 
   async moveNote(ownerId, vaultId, noteId, { fromFolderId, toFolderId } = {}) {
     const note = await this.readNote(ownerId, vaultId, noteId);

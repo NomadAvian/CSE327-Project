@@ -147,7 +147,7 @@ CREATE TABLE notifications (
   recipient_id BIGINT UNSIGNED NOT NULL,
   actor_id BIGINT UNSIGNED NOT NULL,
   post_id BIGINT UNSIGNED NOT NULL,
-  type ENUM('post_published', 'post_updated') NOT NULL,
+  type ENUM('post_published', 'post_updated','post_unpublished') NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   read_at TIMESTAMP NULL,
   INDEX notifications_recipient_unread (recipient_id, read_at, created_at),
