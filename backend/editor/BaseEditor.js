@@ -42,6 +42,12 @@ export class BaseEditor extends Editor {
     return this._content;
   }
 
+  // CodeMirror extensions supplied by this editor layer. Decorators add to
+  // this list when they enable editor features such as fenced-code parsing.
+  extensions() {
+    return [];
+  }
+
   // Which UI capabilities the editor currently has.
   capabilities() {
     return { editor: false, preview: false, autocomplete: false };

@@ -7,15 +7,76 @@
 //     - strategy: RenderStrategy
 //     - handler:  NoteHandler (dont need it for now...)
 //     + open(note), edit(content), preview(): String, raw(): String
+//     + extensions(): CodeMirror Extension[]
 //
 //   EditorDecorator  (wraps Editor)
 //     # wrapped: Editor
 //     + open(note), edit(content)
 //
-//   SyntaxHighlightDecorator, LivePreviewDecorator, LinkAutocompleteDecorator extends EditorDecorator
+//   SyntaxHighlightDecorator, LivePreviewDecorator, LinkAutocompleteDecorator,
+//   ReadingStatsDecorator extends EditorDecorator
+
+import { LanguageDescription } from '@codemirror/language';
+import { markdown } from '@codemirror/lang-markdown';
+import { html } from '@codemirror/lang-html';
+import { css } from '@codemirror/lang-css';
+import { javascript } from '@codemirror/lang-javascript';
 
 import { Editor, BaseEditor } from './BaseEditor.js';
 export { Editor, BaseEditor };
+
+const WORDS_PER_MINUTE = 200;
+
+// Fenced code blocks are parsed with the language named after the opening
+// fence. The language packages are loaded lazily so the editor bundle only
+// pays for the languages a note actually uses.
+const CODE_LANGUAGES = [
+  LanguageDescription.of({
+    name: 'HTML',
+    alias: ['html', 'htm', 'xhtml'],
+    support: html(),
+  }),
+  LanguageDescription.of({
+    name: 'CSS',
+    alias: ['css'],
+    support: css(),
+  }),
+  LanguageDescription.of({
+    name: 'JavaScript',
+    alias: ['js', 'javascript', 'mjs', 'cjs', 'node'],
+    support: javascript(),
+  }),
+  LanguageDescription.of({
+    name: 'JSX',
+    alias: ['jsx'],
+    support: javascript({ jsx: true }),
+  }),
+  LanguageDescription.of({
+    name: 'TypeScript',
+    alias: ['ts', 'typescript'],
+    support: javascript({ typescript: true }),
+  }),
+  LanguageDescription.of({
+    name: 'TSX',
+    alias: ['tsx'],
+    support: javascript({ jsx: true, typescript: true }),
+  }),
+  LanguageDescription.of({
+    name: 'JSON',
+    alias: ['json'],
+    load: () => import('@codemirror/lang-json').then(({ json }) => json()),
+  }),
+  LanguageDescription.of({
+    name: 'Python',
+    alias: ['py', 'python'],
+    load: () => import('@codemirror/lang-python').then(({ python }) => python()),
+  }),
+  LanguageDescription.of({
+    name: 'SQL',
+    alias: ['sql'],
+    load: () => import('@codemirror/lang-sql').then(({ sql }) => sql()),
+  }),
+];
 
 // EditorDecorator
 export class EditorDecorator extends Editor {
@@ -27,6 +88,7 @@ export class EditorDecorator extends Editor {
   edit(content) { this.wrapped.edit(content); }
   preview()     { return this.wrapped.preview(); }
   raw()         { return this.wrapped.raw(); }
+  extensions()  { return this.wrapped.extensions?.() ?? []; }
 
   capabilities() {
     return this.wrapped.capabilities();
@@ -35,24 +97,14 @@ export class EditorDecorator extends Editor {
 
 // SyntaxHighlightDecorator
 export class SyntaxHighlightDecorator extends EditorDecorator {
-  open(note) {
-    super.open(note);
-    // TODO: apply CodeMirror syntax highlighting extensions
-  }
-
-  edit(content) {
-    super.edit(content);
-    // TODO: re-run syntax highlight pass
-  }
-
-  extra() {
-    // Returns syntax-highlighted version of raw content
-    // TODO: return highlighter.highlight(this.wrapped.raw())
-    return '';
+  extensions() {
+    // markdown() delegates fenced code blocks to the matching language
+    // support, so ```js / ```html / ```python get real syntax highlighting.
+    return [...super.extensions(), markdown({ codeLanguages: CODE_LANGUAGES })];
   }
 
   capabilities() {
-    return { ...super.capabilities(), editor: true, syntaxHighlight: true };
+    return { ...super.capabilities(), editor: true, syntaxHighlight: true, codeBlockHighlight: true };
   }
 }
 
@@ -78,26 +130,21 @@ export class LivePreviewDecorator extends EditorDecorator {
   }
 }
 
-// LinkAutocompleteDecorator
-export class LinkAutocompleteDecorator extends EditorDecorator {
-  open(note) {
-    super.open(note);
-    // TODO: pre-load note titles for autocomplete index
-  }
+// ReadingStatsDecorator
+export class ReadingStatsDecorator extends EditorDecorator {
+  readingStats() {
+    const content = String(this.raw() ?? '');
+    const words = content.match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu)?.length ?? 0;
 
-  edit(content) {
-    super.edit(content);
-    // TODO: detect [[ trigger and show autocomplete suggestions
-  }
-
-  extra() {
-    // Returns list of autocomplete suggestions for current cursor position
-    // TODO: return autocompleteIndex.suggest(currentToken)
-    return [];
+    return {
+      words,
+      characters: content.length,
+      minutes: words === 0 ? 0 : Math.max(1, Math.ceil(words / WORDS_PER_MINUTE)),
+    };
   }
 
   capabilities() {
-    return { ...super.capabilities(), autocomplete: true };
+    return { ...super.capabilities(), readingStats: true };
   }
 }
 
@@ -108,14 +155,15 @@ export function createDecoratedEditor(note, strategy, handler) {
   editor = new SyntaxHighlightDecorator(editor);
   editor = new LivePreviewDecorator(editor);
   editor = new LinkAutocompleteDecorator(editor);
+  editor = new ReadingStatsDecorator(editor);
   return editor;
 }
 
 // Each editor mode is a different set of decorators:
 const MODE_DECORATORS = {
-  editor: [SyntaxHighlightDecorator],
-  split: [SyntaxHighlightDecorator, LivePreviewDecorator],
-  preview: [LivePreviewDecorator],
+  editor: [SyntaxHighlightDecorator, ReadingStatsDecorator],
+  split: [SyntaxHighlightDecorator, LivePreviewDecorator, ReadingStatsDecorator],
+  preview: [LivePreviewDecorator, ReadingStatsDecorator],
 };
 
 export function createEditorForMode(mode, strategy, handler) {

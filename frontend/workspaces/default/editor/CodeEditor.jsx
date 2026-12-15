@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
-import { markdown } from "@codemirror/lang-markdown";
 import { createEditorForMode } from "../../../../backend/editor/Editor.js";
 import { MarkdownRenderer } from "../../../../backend/renderer/RenderStrategy.js";
 import { VIEW_MODES } from "../preferences.js";
@@ -54,14 +53,17 @@ export default function CodeEditor({
 
   const content = value;
 
-  const extensions = useMemo(() => [markdown()], []);
+  const extensions = useMemo(() => editor.extensions(), [editor]);
 
-  const { editor: showEditor, preview: showPreview } = editor.capabilities();
+  const { editor: showEditor, preview: showPreview, readingStats: showReadingStats } = editor.capabilities();
 
-  const renderedMarkdown = useMemo(() => {
+  const { renderedMarkdown, readingStats } = useMemo(() => {
     editor.edit(content);
-    return showPreview ? editor.preview() : "";
-  }, [editor, content, showPreview]);
+    return {
+      renderedMarkdown: showPreview ? editor.preview() : "",
+      readingStats: showReadingStats ? editor.readingStats?.() ?? null : null,
+    };
+  }, [editor, content, showPreview, showReadingStats]);
 
 
   return (
@@ -160,6 +162,14 @@ export default function CodeEditor({
               )}
             </div>
           ) : null}
+          {showReadingStats && readingStats && (
+            <span
+              className="editor-reading-stats"
+              title={`${readingStats.characters.toLocaleString()} characters`}
+            >
+              {readingStats.words.toLocaleString()} words · {readingStats.minutes} min read
+            </span>
+          )}
         </div>
         {VIEW_MODES.map(({ id, label }) => (
           <button

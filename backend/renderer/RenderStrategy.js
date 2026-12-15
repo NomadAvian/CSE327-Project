@@ -4,8 +4,19 @@
 
 import DOMPurify from 'dompurify';
 import MarkdownIt from 'markdown-it';
+import { highlightCode } from './highlight.js';
 
-const markdown = new MarkdownIt({ html: false, linkify: true, typographer: true });
+const markdown = new MarkdownIt({
+  html: false,
+  linkify: true,
+  typographer: true,
+  highlight(code, language) {
+    const highlighted = highlightCode(code, language);
+    // Returning '' lets markdown-it fall back to escaped plain code for
+    // unknown or missing languages.
+    return highlighted ? `<pre class="hljs"><code>${highlighted}</code></pre>` : '';
+  },
+});
 const htmlOnly = { USE_PROFILES: { html: true } };
 
 // <<interface>> RenderStrategy
