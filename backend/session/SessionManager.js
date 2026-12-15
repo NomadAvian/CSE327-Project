@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Subject } from '../models/Observer.js';
 import { SessionAuditObserver } from './SessionAuditObserver.js';
-import { logger } from '../utils/logger.js';
 
 // enum of session states
 export const SessionEvent = Object.freeze({
@@ -18,17 +17,17 @@ const EXPIRY_CHECK_INTERVAL = 5 * 60 * 1000; // 5min
 export class SessionManager extends Subject {
   static #instance = null;
   #sessions = new Map();
+  #expiryTimer;
 
-  constructor(ttlMs = SESSION_TTL) {
+  constructor() {
     if (SessionManager.#instance) {
       throw new Error('SessionManager is a singleton. Use SessionManager.getInstance().');
     }
 
     super();
     this.subscribe(new SessionAuditObserver()); // subscribe to session logger
-    this.ttlMs = ttlMs;
-    this.expiryTimer = setInterval(() => this.removeExpiredSessions(), EXPIRY_CHECK_INTERVAL);
-    this.expiryTimer.unref(); // lets the server close w/o waiting for expiry time completion
+    this.#expiryTimer = setInterval(() => this.#removeExpiredSessions(), EXPIRY_CHECK_INTERVAL);
+    this.#expiryTimer.unref(); // lets the server shutdown w/o waiting for expiry time completion
 
     SessionManager.#instance = this;
   }
@@ -47,7 +46,7 @@ export class SessionManager extends Subject {
     }
 
     const id = randomUUID();
-    const expiresAt = Date.now() + this.ttlMs;
+    const expiresAt = Date.now() + SESSION_TTL;
     this.#sessions.set(id, { userId, expiresAt });
     this.#logSessionEvent({ type: SessionEvent.CREATED, userId, expiresAt });
     return id;
@@ -58,7 +57,7 @@ export class SessionManager extends Subject {
     if (!session) return null;
 
     if (session.expiresAt <= Date.now()) {
-      this.expire(id);
+      this.#expire(id);
       return null;
     }
 
@@ -74,14 +73,14 @@ export class SessionManager extends Subject {
     return true;
   }
 
-  removeExpiredSessions() {
+  #removeExpiredSessions() {
     const now = Date.now();
     for (const [id, session] of this.#sessions) {
-      if (session.expiresAt <= now) this.expire(id);
+      if (session.expiresAt <= now) this.#expire(id);
     }
   }
 
-  expire(id) {
+  #expire(id) {
     const session = this.#sessions.get(id);
     if (!session) return;
 

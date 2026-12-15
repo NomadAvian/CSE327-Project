@@ -19,13 +19,15 @@ export const BlogService = {
     return postWithVotes;
   },
 
-  publishPost: (...args) => PostService.publishPost(...args),
-  unpublishPost: (...args) => PostService.unpublishPost(...args),
-  votePost: (...args) => VoteService.vote(...args),
-  listComments: (...args) => PostService.listComments(...args),
-  createComment: (...args) => PostService.createComment(...args),
-  toggleFollow: (...args) => SocialService.toggleFollow(...args),
-  toggleBookmark: (...args) => BookmarkService.toggleBookmark(...args),
-  listFollowing: (...args) => SocialService.listFollowing(...args),
-  getProfile: (...args) => ProfileService.getProfile(...args),
+  publishPost: (authorId, vaultId, noteId, payload) =>
+    PostService.publishPost(authorId, vaultId, noteId, payload),
+  unpublishPost: (authorId, vaultId, noteId) =>
+    PostService.unpublishPost(authorId, vaultId, noteId),
+  votePost: (postId, userId, type) => VoteService.vote(postId, userId, type),
+  listComments: (postId) => PostService.listComments(postId),
+  createComment: (postId, authorId, body) => PostService.createComment(postId, authorId, body),
+  toggleFollow: (targetUserId, followerId) => SocialService.toggleFollow(targetUserId, followerId),
+  toggleBookmark: (userId, postId, vaultId) => BookmarkService.toggleBookmark(userId, postId, vaultId),
+  listFollowing: (userId) => SocialService.listFollowing(userId),
+  getProfile: (userId, viewerId) => ProfileService.getProfile(userId, viewerId),
 };
