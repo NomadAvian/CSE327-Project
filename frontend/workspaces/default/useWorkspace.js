@@ -49,7 +49,7 @@ function mapFolder(folder) {
 
 // This hook loads the workspace from the server and changes it.
 // It returns the data (notes, folders, open tabs) and the actions (create, rename, delete).
-export default function useWorkspace({ autosaveDelay = 500 } = {}) {
+export default function useWorkspace({ autosaveDelay = 2000 } = {}) {
   const [notes, setNotes] = useState([]);
   const [folders, setFolders] = useState([]);
   const [openNoteIds, setOpenNoteIds] = useState([]);
@@ -61,10 +61,15 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
   const [trashFolderId, setTrashFolderId] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [saveStatus, setSaveStatus] = useState("idle");
+  const [saveStatuses, setSaveStatuses] = useState({});
 
   const [subject] = useState(() => new WorkspaceSubject());
   const autosaveRef = useRef(null);
+
+  // Save state is kept per note
+  const unsavedNoteIds = Object.entries(saveStatuses)
+    .filter(([, status]) => status === "dirty" || status === "saving" || status === "error")
+    .map(([noteId]) => noteId);
 
   function reportError(error, message = error?.message ?? "Something went wrong") {
     subject.emit(WorkspaceEvent.ERROR, { message, error });
@@ -74,11 +79,18 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
   useEffect(() => {
     const stateObserver = {
       update(event) {
-        if (event.type === WorkspaceEvent.NOTE_SAVING) setSaveStatus("saving");
-        else if (event.type === WorkspaceEvent.NOTE_SAVED) setSaveStatus("saved");
-        else if (event.type === WorkspaceEvent.ERROR) {
+        if (event.type === WorkspaceEvent.NOTE_CHANGED) {
+          // mark "dirty"
+          setSaveStatuses((current) => ({ ...current, [event.noteId]: "dirty" }));
+        } else if (event.type === WorkspaceEvent.NOTE_SAVING) {
+          setSaveStatuses((current) => ({ ...current, [event.noteId]: "saving" }));
+        } else if (event.type === WorkspaceEvent.NOTE_SAVED) {
+          setSaveStatuses((current) => ({ ...current, [event.noteId]: "saved" }));
+        } else if (event.type === WorkspaceEvent.ERROR) {
           setError(event.message);
-          if (event.source === "autosave") setSaveStatus("error");
+          if (event.source === "autosave" && event.noteId) {
+            setSaveStatuses((current) => ({ ...current, [event.noteId]: "error" }));
+          }
         }
       },
     };
@@ -120,6 +132,7 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     setTrashFolderId(trash.id);
     setFolders(folderList);
     setNotes(noteList);
+    setSaveStatuses({});
 
     if (restoreTabs) {
       // Open the same tabs as last time, if they still exist.
@@ -554,7 +567,7 @@ export default function useWorkspace({ autosaveDelay = 500 } = {}) {
     rootFolderId,
     error,
     loading,
-    saveStatus,
+    unsavedNoteIds,
     // actions
     openNote,
     closeTab,

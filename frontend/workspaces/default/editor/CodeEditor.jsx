@@ -10,12 +10,6 @@ import shareIcon from "../../../assets/icons/share.svg";
 import refreshIcon from "../../../assets/icons/refresh.svg";
 import chevronIcon from "../../../assets/icons/chevron.svg";
 
-const SAVE_LABELS = {
-  saving: "Saving…",
-  saved: "Saved",
-  error: "Save failed",
-};
-
 export default function CodeEditor({
   value = "",
   title = "",
@@ -23,7 +17,6 @@ export default function CodeEditor({
   tags = [],
   tagSuggestions = [],
   onChangeTags,
-  saveStatus = "idle",
   defaultViewMode = "split",
   editorFontSize = 14,
   sourcePostId = null,
@@ -167,9 +160,6 @@ export default function CodeEditor({
               )}
             </div>
           ) : null}
-          {SAVE_LABELS[saveStatus] && (
-            <span className="editor-save-status" role="status">{SAVE_LABELS[saveStatus]}</span>
-          )}
         </div>
         {VIEW_MODES.map(({ id, label }) => (
           <button

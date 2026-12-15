@@ -326,14 +326,32 @@
 }
 
 .workspace-tab-label {
+  display: flex;
   min-width: 0;
   flex: 1;
+  align-items: center;
+  gap: 6px;
   padding: 0 12px;
   overflow: hidden;
   text-align: left;
+  cursor: pointer;
+}
+
+.workspace-tab-title {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: pointer;
+}
+
+/* Dot shown while the buffer has edits that have not reached the API yet. */
+.workspace-tab-dirty {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ed-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ed-accent) 18%, transparent);
 }
 
 .workspace-tab-close {
@@ -360,10 +378,6 @@
   align-items: center;
   gap: 10px;
   margin-right: auto;
-}
-
-.editor-toolbar-left .editor-save-status {
-  margin-right: 0;
 }
 
 /* Status badge at the top left of the editor: Bookmarked or Public, never both. */

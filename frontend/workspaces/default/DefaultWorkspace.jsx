@@ -213,7 +213,7 @@ export default function DefaultWorkspace() {
         onPublishNote={setPublishTarget}
         onUnpublishNote={workspace.unpublishNoteFromBlog}
         onRemoveBookmarkNote={workspace.removeBookmarkedNote}
-        saveStatus={workspace.saveStatus}
+        unsavedNoteIds={workspace.unsavedNoteIds}
         defaultViewMode={preferences.defaultViewMode}
         editorFontSize={preferences.editorFontSize}
       />
