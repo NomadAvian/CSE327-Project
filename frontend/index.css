@@ -189,13 +189,6 @@ a {
   color: var(--ed-text-strong);
 }
 
-.editor-save-status {
-  margin-right: auto;
-  align-self: center;
-  color: var(--ed-text-muted);
-  font-size: 0.8rem;
-}
-
 .editor-layout {
   flex: 1 1 0;
   min-height: 0;
@@ -298,6 +291,70 @@ a {
 .preview-pane pre code {
   color: var(--ed-text);
   font-family: monospace;
+}
+
+/* Highlight.js token colors for fenced code blocks. Uses a One Dark-ish
+   palette so the preview reads similarly to the CodeMirror source pane. */
+
+.preview-pane .hljs-comment,
+.preview-pane .hljs-quote {
+  color: #5c6370;
+  font-style: italic;
+}
+
+.preview-pane .hljs-keyword,
+.preview-pane .hljs-selector-tag,
+.preview-pane .hljs-literal,
+.preview-pane .hljs-section,
+.preview-pane .hljs-link {
+  color: #c678dd;
+}
+
+.preview-pane .hljs-string,
+.preview-pane .hljs-attribute,
+.preview-pane .hljs-symbol,
+.preview-pane .hljs-bullet,
+.preview-pane .hljs-addition,
+.preview-pane .hljs-template-tag,
+.preview-pane .hljs-template-variable {
+  color: #98c379;
+}
+
+.preview-pane .hljs-number,
+.preview-pane .hljs-selector-attr,
+.preview-pane .hljs-selector-pseudo,
+.preview-pane .hljs-meta,
+.preview-pane .hljs-attr {
+  color: #d19a66;
+}
+
+.preview-pane .hljs-title,
+.preview-pane .hljs-title.function_,
+.preview-pane .hljs-function .hljs-title,
+.preview-pane .hljs-built_in {
+  color: #61afef;
+}
+
+.preview-pane .hljs-type,
+.preview-pane .hljs-class .hljs-title,
+.preview-pane .hljs-title.class_,
+.preview-pane .hljs-selector-class,
+.preview-pane .hljs-selector-id {
+  color: #e5c07b;
+}
+
+.preview-pane .hljs-variable,
+.preview-pane .hljs-name,
+.preview-pane .hljs-tag,
+.preview-pane .hljs-deletion {
+  color: #e06c75;
+}
+
+.preview-pane .hljs-property,
+.preview-pane .hljs-operator,
+.preview-pane .hljs-punctuation,
+.preview-pane .hljs-params {
+  color: var(--ed-text);
 }
 
 /* Blockquotes */

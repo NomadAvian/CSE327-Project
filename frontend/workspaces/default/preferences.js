@@ -2,6 +2,7 @@
 // They live in localStorage so the editor behaves the same after a reload.
 
 export const PREFERENCES_KEY = "andesite-preferences";
+export const PREFERENCES_VERSION = 2;
 
 export const EDITOR_FONT_SIZES = [12, 13, 14, 15, 16, 17, 18, 20];
 
@@ -19,9 +20,10 @@ export const AUTOSAVE_DELAYS = [
 ];
 
 export const DEFAULT_PREFERENCES = Object.freeze({
+  version: PREFERENCES_VERSION,
   editorFontSize: 14,
   defaultViewMode: "split",
-  autosaveDelay: 500,
+  autosaveDelay: 2000,
 });
 
 export function normalizePreferences(value = {}) {
@@ -37,13 +39,23 @@ export function normalizePreferences(value = {}) {
     ? Number(source.autosaveDelay)
     : DEFAULT_PREFERENCES.autosaveDelay;
 
-  return { editorFontSize, defaultViewMode, autosaveDelay };
+  return { version: PREFERENCES_VERSION, editorFontSize, defaultViewMode, autosaveDelay };
 }
 
 export function readPreferences(storage = window.localStorage) {
   try {
     const saved = JSON.parse(storage.getItem(PREFERENCES_KEY));
-    return normalizePreferences(saved ?? {});
+    const source = saved && typeof saved === "object" && !Array.isArray(saved)
+      ? { ...saved }
+      : {};
+
+    // Version 1 shipped with a 0.5 s autosave default. Treat that value as the
+    // old default (not an explicit choice) and move existing installs to 2 s.
+    if (Number(source.version ?? 1) < PREFERENCES_VERSION && Number(source.autosaveDelay) === 500) {
+      source.autosaveDelay = DEFAULT_PREFERENCES.autosaveDelay;
+    }
+
+    return normalizePreferences(source);
   } catch {
     return { ...DEFAULT_PREFERENCES };
   }

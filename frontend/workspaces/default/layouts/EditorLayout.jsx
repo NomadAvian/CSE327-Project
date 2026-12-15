@@ -15,7 +15,7 @@ export default function EditorLayout({
   onPublishNote,
   onUnpublishNote,
   onRemoveBookmarkNote,
-  saveStatus,
+  unsavedNoteIds = [],
   defaultViewMode,
   editorFontSize,
 }) {
@@ -32,7 +32,15 @@ export default function EditorLayout({
                 className="workspace-tab-label"
                 onClick={() => onOpenNote(note.id)}
               >
-                {note.title}
+                <span className="workspace-tab-title">{note.title}</span>
+                {unsavedNoteIds.includes(note.id) && (
+                  <span
+                    className="workspace-tab-dirty"
+                    role="img"
+                    aria-label="Unsaved changes"
+                    title="Edited — not saved yet"
+                  />
+                )}
               </button>
               <button
                 type="button"
@@ -56,7 +64,6 @@ export default function EditorLayout({
             tags={Array.isArray(activeNote.tags) ? activeNote.tags : []}
             tagSuggestions={tagSuggestions}
             onChangeTags={(tags) => onChangeTags?.(activeNote.id, tags)}
-            saveStatus={saveStatus}
             onPublish={() => onPublishNote?.(activeNote)}
             onUnpublish={() => onUnpublishNote?.(activeNote)}
             onRemoveBookmark={() => onRemoveBookmarkNote?.(activeNote)}

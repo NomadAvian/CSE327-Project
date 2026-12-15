@@ -48,7 +48,7 @@ export class TabPersistenceObserver extends Observer {
 // Emits note edits and saves the newest content through the API.
 // Emitting lifecycle events so the UI can show "saving"/"saved"
 export class AutosaveObserver extends Observer {
-  constructor({ subject, saveNote, delay = 1000 }) {
+  constructor({ subject, saveNote, delay = 2000 }) {
     super();
     this.subject = subject;
     this.saveNote = saveNote;
@@ -80,12 +80,15 @@ export class AutosaveObserver extends Observer {
     this.subject.notify({ type: WorkspaceEvent.NOTE_SAVING, noteId: item.noteId });
     try {
       await this.saveNote(item.vaultId, item.noteId, item.content);
-      this.subject.notify({ type: WorkspaceEvent.NOTE_SAVED, noteId: item.noteId });
+      if (!this.pending.has(item.noteId)) { // in case of newer edits
+        this.subject.notify({ type: WorkspaceEvent.NOTE_SAVED, noteId: item.noteId });
+      }
     } catch (error) {
       this.subject.notify({
         type: WorkspaceEvent.ERROR,
         message: error.message,
         error,
+        noteId: item.noteId,
         source: 'autosave',
       });
       throw error;
