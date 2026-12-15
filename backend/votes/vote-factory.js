@@ -1,13 +1,19 @@
 // factory method pattern adn each creator builds one kind of vote
+class Vote {
+  value;
+  message(user, note) {
+    throw new Error('message() must be implemented');
+  }
+}
 
-class Upvote {
+class Upvote extends Vote {
   value = 1;
   message(user, note) {
     return `Your note "${note}" was upvoted by ${user}`;
   }
 }
 
-class Downvote {
+class Downvote extends Vote {
   value = -1;
   message(user, note) {
     return `Your note "${note}" was downvoted by ${user}`;
